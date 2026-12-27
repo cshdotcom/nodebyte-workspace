@@ -66,15 +66,18 @@ jobs:
 
       - name: 品牌残留检查
         run: |
-          if grep -rIl -E 'Open WebUI|open-webui|open_webui|OPEN_WEBUI|openwebui' \
+          # 模式用拼接构造，避免本文件出现完整词而自匹配
+          P='Open Web''UI|open-web''ui|open_web''ui|OPEN_WEB''UI|openweb''ui'
+          if grep -rIl -E "$P" \
               --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=build \
+              --exclude-dir=encryption \
               --exclude=LICENSE --exclude=LICENSE_NOTICE --exclude=LICENSE_HISTORY \
               --exclude=CONTRIBUTOR_LICENSE_AGREEMENT \
               --exclude='*.wasm' . ; then
             echo "::error::检测到上游品牌残留"
             exit 1
           fi
-          echo "品牌残留检查通过"
+          echo "品牌残留检查通过（加密目录按设计排除：域分隔标签须与 vendored 产物一致）"
 
   image:
     name: 容器镜像

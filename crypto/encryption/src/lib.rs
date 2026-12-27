@@ -228,7 +228,7 @@ impl Session {
         for m in group.members() {
             let id = identity(&m.credential)?;
             let mut hash = Sha256::new();
-            hash.update(b"NodeByte temporary chat identity v1\0");
+            hash.update(b"Open WebUI temporary chat identity v1\0");
             hash.update(serde_json::to_vec(&id).map_err(err)?);
             hash.update(&m.signature_key);
             members.push(json!({"identity":id,"fingerprint":format!("{:x}",hash.finalize())}));
