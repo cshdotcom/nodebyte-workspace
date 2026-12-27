@@ -102,11 +102,13 @@ class CloudflareAPI:
         account_id: str = '',
         zone_id: str = '',
         base_url: str = '',
+        base_domain: str = '',
         transport: Optional[httpx.AsyncBaseTransport] = None,
     ) -> None:
         self.token = token
         self.account_id = account_id
         self.zone_id = zone_id
+        self.base_domain = (base_domain or '').strip().lower().rstrip('.')
         self.base_url = (base_url or CF_API_BASE).rstrip('/')
         self._transport = transport
 
@@ -143,6 +145,7 @@ class CloudflareAPI:
 
         if not self.zone_id:
             raise TunnelError('未配置 CF_ZONE_ID')
+        self._guard(hostname)
 
         existing = await self._request(
             'GET', f'/zones/{self.zone_id}/dns_records?name={hostname}'
@@ -161,6 +164,19 @@ class CloudflareAPI:
                 'comment': 'nodebyte sandbox',
             },
         )
+
+    def _guard(self, hostname: str) -> None:
+        """所有 CF 调用只允许发生在一个基础域名之下。
+
+        管理员改过基础域名后，旧域名下的记录不会被动到；反过来，任何人
+        想借这个接口在别的域名下建记录都会被这里拦住。
+        """
+
+        if not self.base_domain:
+            return
+        host = (hostname or '').strip().lower().rstrip('.')
+        if not host.endswith('.' + self.base_domain):
+            raise TunnelError(f'{host} 不在基础域名 {self.base_domain} 之下')
 
     async def delete_dns_record(self, record_id: str) -> None:
         await self._request('DELETE', f'/zones/{self.zone_id}/dns_records/{record_id}')

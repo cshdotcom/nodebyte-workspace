@@ -98,6 +98,8 @@ class PublishQuota:
     max_site_slug_length: int = 32
     sensitive_words: tuple[str, ...] = ()
     use_default_sensitive: bool = True
+    # 发布基础域名：管理员可改，Cloudflare 调用一律被约束在这个域内
+    base_domain: str = ''
 
     def __post_init__(self) -> None:
         for name in (
@@ -111,6 +113,8 @@ class PublishQuota:
                 raise PublishDenied('invalid_policy', f'{name} 不能为负')
         if not 4 <= self.max_site_slug_length <= 63:
             raise PublishDenied('invalid_policy', '域名片段长度需在 4–63 之间')
+        if self.base_domain:
+            object.__setattr__(self, 'base_domain', validate_base_domain(self.base_domain))
 
     # -- 派生 ---------------------------------------------------------
 
@@ -127,6 +131,7 @@ class PublishQuota:
             'max_site_slug_length': self.max_site_slug_length,
             'sensitive_words': list(self.sensitive_words),
             'use_default_sensitive': self.use_default_sensitive,
+            'base_domain': self.base_domain,
             'effective_words_count': len(self.blocklist),
         }
 
@@ -149,6 +154,11 @@ class PublishQuota:
                 if not isinstance(value, int) or isinstance(value, bool):
                     raise PublishDenied('invalid_policy', f'{name} 必须是整数')
                 kwargs[name] = value
+        if 'base_domain' in payload:
+            domain = payload['base_domain']
+            if not isinstance(domain, str):
+                raise PublishDenied('invalid_policy', 'base_domain 必须是字符串')
+            kwargs['base_domain'] = domain
         if 'use_default_sensitive' in payload:
             kwargs['use_default_sensitive'] = bool(payload['use_default_sensitive'])
         if 'sensitive_words' in payload:
@@ -223,3 +233,164 @@ class TrafficState:
         assert_traffic(self.uploaded, self.downloaded, self.quota)
         if adding_site:
             assert_site_slot(self.sites, self.quota)
+
+
+# -- 基础域名 --------------------------------------------------------------
+
+_DOMAIN_LABEL = r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$'
+
+
+def validate_base_domain(domain: str) -> str:
+    """基础域名必须是裸域名：无协议、无端口、无路径、无通配符。
+
+    这条校验存在的意义在于：Cloudflare 侧的每一次调用都以它为准，
+    一旦它被污染成 ``https://x/y`` 或 ``*.x``，DNS 记录就会落到别处。
+    """
+
+    import re
+
+    value = (domain or '').strip().lower().rstrip('.')
+    if not value:
+        raise PublishDenied('invalid_domain', '基础域名不能为空')
+    for bad in ('://', '/', ' ', '*', '?', '#', '@', ':'):
+        if bad in value:
+            raise PublishDenied('invalid_domain', f'基础域名不能包含 {bad!r}')
+    labels = value.split('.')
+    if len(labels) < 2:
+        raise PublishDenied('invalid_domain', '基础域名至少要有两级')
+    for label in labels:
+        if not re.match(_DOMAIN_LABEL, label):
+            raise PublishDenied('invalid_domain', f'域名片段不合法: {label}')
+    if len(value) > 180:
+        raise PublishDenied('invalid_domain', '基础域名过长')
+    return value
+
+
+def assert_hostname_in_base(hostname: str, base_domain: str) -> str:
+    """任何要写进 Cloudflare 的主机名，必须严格落在基础域名之下。
+
+    用 ``endswith('.' + base)`` 而不是 ``in``，避免 ``evilnodebyte.cn``
+    这类后缀伪装被放行。
+    """
+
+    host = (hostname or '').strip().lower().rstrip('.')
+    base = validate_base_domain(base_domain)
+    if not host.endswith('.' + base):
+        raise PublishDenied('out_of_domain', f'{host} 不在 {base} 之下，拒绝写入')
+    label = host[: -(len(base) + 1)]
+    if not label or '.' in label:
+        raise PublishDenied('out_of_domain', '只允许一级子域，禁止多层嵌套')
+    return host
+
+
+# -- 分组与个人策略合并 ----------------------------------------------------
+
+_NUMERIC_FIELDS = (
+    'max_sites',
+    'max_upload_bytes_per_day',
+    'max_download_bytes_per_day',
+    'max_container_mb',
+)
+
+
+def _stricter(name: str, values: list[int]) -> int:
+    """取最严：0 视为不限，正数取最小；全为 0 才返回 0。"""
+
+    positives = [value for value in values if value > 0]
+    if not positives:
+        return 0
+    return min(positives)
+
+
+def validate_override(base: PublishQuota, override: dict, scope: str = 'override') -> dict:
+    """分组/个人覆盖只能更严，不能更宽。
+
+    放宽必须改全局上限——否则给某个组开个洞，整套配额就形同虚设。
+    """
+
+    if not isinstance(override, dict):
+        raise PublishDenied('invalid_policy', f'{scope} 必须是对象')
+    for name in _NUMERIC_FIELDS:
+        if name not in override:
+            continue
+        value = override[name]
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            raise PublishDenied('invalid_policy', f'{scope}.{name} 必须是非负整数')
+        base_value = getattr(base, name)
+        if base_value > 0 and (value == 0 or value > base_value):
+            raise PublishDenied(
+                'looser_than_base',
+                f'{scope}.{name} 不得放宽（全局上限 {base_value}）',
+            )
+    if override.get('use_default_sensitive') is False and base.use_default_sensitive:
+        raise PublishDenied('looser_than_base', f'{scope} 不得关闭默认敏感词')
+    if 'base_domain' in override and override['base_domain'] != base.base_domain:
+        raise PublishDenied('looser_than_base', f'{scope} 不得修改基础域名')
+    words = override.get('sensitive_words')
+    if words is not None and not (
+        isinstance(words, list) and all(isinstance(item, str) for item in words)
+    ):
+        raise PublishDenied('invalid_policy', f'{scope}.sensitive_words 必须是字符串数组')
+    return override
+
+
+def merge_quotas(base: PublishQuota, overrides: list[dict]) -> PublishQuota:
+    """把若干层覆盖合并到基础策略上，数值取最严、敏感词取并集。"""
+
+    values = {name: getattr(base, name) for name in _NUMERIC_FIELDS}
+    words: set[str] = set(base.sensitive_words)
+
+    for override in overrides:
+        validate_override(base, override)
+        for name in _NUMERIC_FIELDS:
+            if name in override:
+                values[name] = _stricter(name, [values[name], override[name]])
+        for word in override.get('sensitive_words') or ():
+            normalized = normalize_word(word)
+            if normalized:
+                words.add(normalized)
+
+    return PublishQuota(
+        max_sites=values['max_sites'],
+        max_upload_bytes_per_day=values['max_upload_bytes_per_day'],
+        max_download_bytes_per_day=values['max_download_bytes_per_day'],
+        max_container_mb=values['max_container_mb'],
+        max_site_slug_length=base.max_site_slug_length,
+        sensitive_words=tuple(sorted(words)),
+        use_default_sensitive=base.use_default_sensitive,
+        base_domain=base.base_domain,
+    )
+
+
+def resolve_for_user(
+    base: PublishQuota,
+    group_policies: dict[str, dict] | None,
+    user_group_ids: list[str] | None = None,
+    user_policy: dict | None = None,
+) -> PublishQuota:
+    """默认 → 所属各分组（取最严）→ 个人覆盖，得到该用户的实际配额。"""
+
+    layers: list[dict] = []
+    for group_id in user_group_ids or []:
+        layer = (group_policies or {}).get(str(group_id))
+        if layer:
+            layers.append(layer)
+    if user_policy:
+        layers.append(user_policy)
+    return merge_quotas(base, layers)
+
+
+def addresses(base_domain: str, slug: str, max_length: int = 32) -> dict[str, str]:
+    """给同一份内容算出三种地址，供 AI 与前端直接引用。"""
+
+    return {
+        'publish_url': f'https://{build_hostname_parts(slug, base_domain, "publish", max_length)}',
+        'preview_url': f'https://{build_hostname_parts(slug, base_domain, "preview", max_length)}',
+        'profile_url': f'https://{build_hostname_parts(slug, base_domain, "profile", max_length)}',
+    }
+
+
+def build_hostname_parts(slug: str, base_domain: str, purpose: str, max_length: int = 32) -> str:
+    from nodebyte.sandbox.naming import build_hostname
+
+    return build_hostname(slug, base_domain, purpose=purpose, max_length=max_length).fqdn

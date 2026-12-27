@@ -804,6 +804,14 @@ from nodebyte.routers import sandbox
 
 app.include_router(sandbox.router, prefix='/api/v1/sandbox', tags=['sandbox'])
 
+from nodebyte.routers import clock
+
+app.include_router(clock.router, prefix='/api/v1/time', tags=['time'])
+
+from nodebyte.routers import mcp_admin
+
+app.include_router(mcp_admin.router, prefix='/api/v1/mcp/admin', tags=['mcp-admin'])
+
 from nodebyte.env import UVICORN_WORKERS, REDIS_URL
 from nodebyte.routers import tether
 

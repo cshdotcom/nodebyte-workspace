@@ -22,6 +22,15 @@ from mcp.types import LATEST_PROTOCOL_VERSION
 from mcp.types.version import SUPPORTED_PROTOCOL_VERSIONS
 
 from nodebyte.env import VERSION
+from nodebyte.internal.db import get_async_session
+from nodebyte.mcp_gateway.apply import (
+    compose_text,
+    offload_files,
+    offload_text,
+    workspace_root,
+)
+from nodebyte.mcp_gateway.policy import McpDefaults, McpPolicyError
+from nodebyte.models.sandbox_usage import SandboxSettingsTable
 from nodebyte.models.config import Config
 from nodebyte.socket.main import get_event_call, get_event_emitter
 from nodebyte.utils.auth import get_verified_user
@@ -58,6 +67,19 @@ turns = {}
 def tool_name(server_id, name):
     # As chats name a connector's tools (utils/middleware.py).
     return re.sub(r'[^a-zA-Z0-9_-]', '_', f'{server_id}_{name}')
+
+
+async def mcp_policy(request, user) -> McpDefaults:
+    """取管理员配置的默认策略；读失败就用内置默认，绝不阻断工具调用。"""
+
+    try:
+        async with get_async_session() as db:
+            payload = await SandboxSettingsTable.get(db, 'mcp.defaults') or {}
+            return McpDefaults.from_dict(payload.get('default'))
+    except McpPolicyError:
+        return McpDefaults()
+    except Exception:
+        return McpDefaults()
 
 
 def unavailable(server_id, result):
@@ -242,12 +264,27 @@ async def handle_tools(request: Request, turn: str | None = None, user=Depends(g
             {'messages': []}, metadata, extra_params['__event_call__'], tool_call
         )
         result, files, _ = await process_tool_result(request, name, result, tool_type, metadata, user)
-        images = [file['url'] for file in files if file['type'] == 'image' and (file['url'] or '').startswith('data:')]
+
+        # 大结果与媒体一律进工作区：上下文只留摘要，模型需要时再读文件
+        policy = await mcp_policy(request, user)
+        workspace = workspace_root() / user.id
+        kept, offloaded_media = offload_files(
+            files, workspace=workspace, policy=policy, server=name.split('_')[0], tool=name
+        )
+        offloaded_text = offload_text(
+            result, workspace=workspace, policy=policy, server=name.split('_')[0], tool=name
+        )
+        text = compose_text(result, offloaded_text, offloaded_media)
+        images = [
+            file['url']
+            for file in kept
+            if file.get('type') == 'image' and (file.get('url') or '').startswith('data:')
+        ]
         return reply(
             message,
             {
                 'content': [
-                    {'type': 'text', 'text': result if isinstance(result, str) else json.dumps(result)},
+                    {'type': 'text', 'text': text},
                     *(
                         {
                             'type': 'image',

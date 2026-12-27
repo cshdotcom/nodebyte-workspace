@@ -27,6 +27,7 @@ from nodebyte.env import (
 )
 from nodebyte.internal.db import get_async_session
 from nodebyte.models.sandbox import SandboxesTable
+from nodebyte.models.groups import Groups
 from nodebyte.models.sandbox_usage import (
     SandboxSettingsTable,
     SandboxTrafficsTable,
@@ -44,8 +45,12 @@ from nodebyte.sandbox.publish_policy import (
     PublishDenied,
     PublishQuota,
     TrafficState,
+    addresses,
     assert_container_size,
+    assert_hostname_in_base,
     assert_slug_allowed,
+    resolve_for_user,
+    validate_override,
 )
 from nodebyte.utils.auth import get_admin_user, get_verified_user
 
@@ -280,7 +285,10 @@ async def publish(
 
     from nodebyte.sandbox.naming import DomainError, build_hostname
 
-    quota = await _quota(db)
+    quota = await _quota_for(db, user)
+    base_domain = quota.base_domain or BASE_DOMAIN
+    if not base_domain:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='未配置发布基础域名')
     used_sites = len([item for item in await SandboxesTable.list_for(db, sandbox.owner_id) if item.hostname])
 
     # 只有"新开一个域名"才占站点名额；换端口/换用途不算新增
@@ -294,11 +302,13 @@ async def publish(
             assert_container_size(float(sandbox.meta['mem_mb']) / 1024 * 4, quota)
         hostname = build_hostname(
             core,
-            BASE_DOMAIN,
+            base_domain,
             blocked=quota.blocklist,
             max_length=quota.max_site_slug_length,
             purpose=form.purpose,
         ).fqdn
+        # 最后一道闸：任何主机名都必须落在基础域名之下
+        assert_hostname_in_base(hostname, base_domain)
     except DomainError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except PublishDenied as exc:
@@ -318,7 +328,16 @@ async def publish(
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
     await SandboxesTable.update(db, sandbox.id, hostname=hostname)
-    return {'ok': True, 'preview_url': f'https://{hostname}', 'hostname': hostname}
+    return {
+        'ok': True,
+        'hostname': hostname,
+        'purpose': form.purpose,
+        'url': f'https://{hostname}',
+        'urls': addresses(base_domain, core, quota.max_site_slug_length),
+        'sites_remaining': max(0, quota.max_sites - used_sites - (1 if adding_site else 0))
+        if quota.max_sites
+        else -1,
+    }
 
 
 def _box(sandbox) -> object:
@@ -338,13 +357,50 @@ def _box(sandbox) -> object:
 # -- 管理员发布策略 --------------------------------------------------------
 
 
-async def _quota(db: AsyncSession) -> PublishQuota:
+def _split_payload(payload: dict) -> tuple[dict, dict, dict]:
+    """兼容两种形态：扁平（旧）= 默认层；带 default/groups/users = 分层。"""
+
+    if any(key in payload for key in ('default', 'groups', 'users')):
+        default = payload.get('default') or {}
+        groups = payload.get('groups') or {}
+        users = payload.get('users') or {}
+        if not isinstance(default, dict) or not isinstance(groups, dict) or not isinstance(users, dict):
+            raise PublishDenied('invalid_policy', 'default/groups/users 必须是对象')
+        return default, groups, users
+    return payload, {}, {}
+
+
+async def _base_quota(db: AsyncSession) -> tuple[PublishQuota, dict, dict]:
     payload = await SandboxSettingsTable.get(db)
     try:
-        return PublishQuota.from_dict(payload)
+        default, groups, users = _split_payload(payload or {})
+        quota = PublishQuota.from_dict(default)
+        if not quota.base_domain and BASE_DOMAIN:
+            # 管理员没设时用部署时的 BASE_DOMAIN，仍是"唯一域名"的同一来源
+            from dataclasses import replace
+
+            quota = replace(quota, base_domain=BASE_DOMAIN)
+        return quota, groups, users
     except PublishDenied as exc:
-        # 配置存坏了不能让整个发布功能 500：回退默认值并把错误暴露在设置页
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+
+
+async def _quota(db: AsyncSession) -> PublishQuota:
+    quota, _groups, _users = await _base_quota(db)
+    return quota
+
+
+async def _quota_for(db: AsyncSession, user) -> PublishQuota:
+    """默认 → 所属分组（取最严）→ 个人覆盖。"""
+
+    base, groups, users = await _base_quota(db)
+    group_ids: list[str] = []
+    try:
+        memberships = await Groups.get_groups_by_member_id(user.id, db=db)
+        group_ids = [group.id for group in memberships or []]
+    except Exception:
+        group_ids = []
+    return resolve_for_user(base, groups, group_ids, users.get(str(user.id)))
 
 
 @router.get('/settings')
@@ -354,8 +410,13 @@ async def get_settings(
 ):
     """管理员查看当前发布策略，附带生效敏感词数量。"""
 
-    quota = await _quota(db)
-    return quota.as_dict()
+    quota, groups, users = await _base_quota(db)
+    return {
+        'default': quota.as_dict(),
+        'groups': groups,
+        'users': users,
+        'effective_words_count': len(quota.blocklist),
+    }
 
 
 @router.put('/settings')
@@ -364,15 +425,35 @@ async def put_settings(
     user: UserModel = Depends(get_admin_user),
     db: AsyncSession = Depends(get_async_session),
 ):
-    """整体替换发布策略。敏感词是"追加"，不会覆盖默认保留词。"""
+    """整体替换发布策略。敏感词是"追加"，不会覆盖默认保留词。
+
+    结构：``{default: {...}, groups: {gid: {...}}, users: {uid: {...}}}``；
+    分组与个人的覆盖只能比默认更严，放宽会被拒绝。
+    """
 
     try:
-        quota = PublishQuota.from_dict(payload)
+        default, groups, users = _split_payload(payload)
+        quota = PublishQuota.from_dict(default)
+        for gid, layer in groups.items():
+            validate_override(quota, layer, f'groups.{gid}')
+        for uid, layer in users.items():
+            validate_override(quota, layer, f'users.{uid}')
     except PublishDenied as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-    await SandboxSettingsTable.put(db, quota.as_dict())
-    return quota.as_dict()
+    stored = {
+        'default': {**quota.as_dict(), 'effective_words_count': None},
+        'groups': groups,
+        'users': users,
+    }
+    stored['default'].pop('effective_words_count', None)
+    await SandboxSettingsTable.put(db, stored)
+    return {
+        'default': quota.as_dict(),
+        'groups': groups,
+        'users': users,
+        'effective_words_count': len(quota.blocklist),
+    }
 
 
 @router.get('/usage')
@@ -409,3 +490,47 @@ async def record_usage(
 
     row = await SandboxTrafficsTable.add(db, sandbox.owner_id, uploaded, downloaded)
     return row.model_dump()
+
+
+# -- 给 AI 的自我认知 ------------------------------------------------------
+
+
+@router.get('/{sandbox_id}/addresses')
+async def sandbox_addresses(
+    sandbox_id: str,
+    user: UserModel = Depends(get_verified_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """AI 用来确认"我发布了什么、地址是什么"。
+
+    返回三种用途的完整地址、当前状态与配额余量，模型不必自己拼域名。
+    """
+
+    sandbox = await _load(db, user, sandbox_id)
+    quota = await _quota_for(db, user)
+    base_domain = quota.base_domain or BASE_DOMAIN
+    if not base_domain:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='未配置发布基础域名')
+
+    slug = sandbox.meta.get('slug') if sandbox.meta else None
+    slug = slug or sandbox.container_name
+    from nodebyte.sandbox.naming import DomainError, normalize_slug
+
+    try:
+        slug = normalize_slug(slug, max_length=quota.max_site_slug_length)
+    except DomainError:
+        slug = sandbox.container_name
+
+    traffic = await SandboxTrafficsTable.get(db, sandbox.owner_id)
+    sites = len([item for item in await SandboxesTable.list_for(db, sandbox.owner_id) if item.hostname])
+    return {
+        'sandbox_id': sandbox.id,
+        'state': sandbox.state,
+        'hostname': sandbox.hostname,
+        'base_domain': base_domain,
+        'urls': addresses(base_domain, slug, quota.max_site_slug_length),
+        'usage': TrafficState(
+            uploaded=traffic.uploaded, downloaded=traffic.downloaded, sites=sites, quota=quota
+        ).as_dict(),
+        'note': 'urls 中的地址未发布时不可访问，发布后才生效',
+    }
