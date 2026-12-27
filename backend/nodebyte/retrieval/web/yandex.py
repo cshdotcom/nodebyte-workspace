@@ -41,9 +41,6 @@ def search_yandex(
 ) -> List[SearchResult]:
     try:
         headers = {
-            # LICENSE covers this NodeByte user-agent identifier.
-            # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-            # https://docs.nodebyte.cn/license.
             'User-Agent': 'NodeByte (https://github.com/cshdotcom/nodebyte-workspace) RAG Bot',
             'Authorization': f'Api-Key {yandex_search_api_key}',
         }

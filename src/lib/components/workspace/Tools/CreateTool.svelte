@@ -23,9 +23,6 @@
 		const manifest = extractFrontmatter(data.content);
 		if (compareVersion(manifest?.required_nodebyte_version ?? '0.0.0', WEBUI_VERSION)) {
 			console.log('Version is lower than required');
-			// LICENSE covers this NodeByte wordmark.
-			// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-			// https://docs.nodebyte.cn/license.
 			toast.error(
 				$i18n.t(
 					'NodeByte version (v{{NODEBYTE_VERSION}}) is lower than required version (v{{REQUIRED_VERSION}})',

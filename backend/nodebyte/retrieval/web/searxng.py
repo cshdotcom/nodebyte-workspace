@@ -12,9 +12,6 @@ log = logging.getLogger(__name__)
 
 # SearXNG request headers — identifies the bot to instance operators.
 _SEARXNG_HEADERS = {
-    # LICENSE covers this NodeByte user-agent identifier.
-    # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-    # https://docs.nodebyte.cn/license.
     'User-Agent': 'NodeByte (https://github.com/cshdotcom/nodebyte-workspace) RAG Bot',
     'Accept': 'text/html',
     'Accept-Encoding': 'gzip, deflate',

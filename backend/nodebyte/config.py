@@ -125,9 +125,6 @@ for file_path in STATIC_SOURCE_DIR.glob('**/*'):
         except Exception as e:
             logging.error(f'An error occurred: {e}')
 
-# LICENSE covers copied NodeByte logo/favicon assets.
-# Do not alter, remove, obscure, or replace them except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 frontend_favicon = STATIC_SOURCE_DIR / 'favicon.png'
 
 if frontend_favicon.exists():
@@ -189,9 +186,6 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 # CUSTOM_NAME (Legacy)
 
-# LICENSE covers this legacy NodeByte branding path.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 CUSTOM_NAME = os.getenv('CUSTOM_NAME', '')
 
 if CUSTOM_NAME:

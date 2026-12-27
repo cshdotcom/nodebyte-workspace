@@ -191,9 +191,6 @@ async def get_headers_and_cookies(
         'Content-Type': 'application/json',
         **(
             {
-                # LICENSE covers this NodeByte upstream metadata identifier.
-                # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-                # https://docs.nodebyte.cn/license.
                 'HTTP-Referer': 'https://nodebyte.cn/',
                 'X-Title': 'NodeByte',
             }

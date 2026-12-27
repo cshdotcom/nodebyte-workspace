@@ -29,9 +29,6 @@ class ExternalWebLoader(BaseLoader):
                 response = requests.post(
                     self.external_url,
                     headers={
-                        # LICENSE covers this NodeByte user-agent identifier.
-                        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-                        # https://docs.nodebyte.cn/license.
                         'User-Agent': 'NodeByte (https://github.com/cshdotcom/nodebyte-workspace) External Web Loader',
                         'Authorization': f'Bearer {self.external_api_key}',
                     },

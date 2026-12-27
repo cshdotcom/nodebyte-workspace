@@ -395,9 +395,6 @@ async def _raise_tts_error(exc: Exception, r=None) -> None:
     if isinstance(exc, HTTPException):
         raise exc
     code = r.status if r is not None and r.status >= 400 else 500
-    # LICENSE covers this NodeByte error identifier.
-    # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-    # https://docs.nodebyte.cn/license.
     detail = 'NodeByte: Server Connection Error'
     if r is not None:
         try:
@@ -984,9 +981,6 @@ async def _transcribe_openai(request, file_path, filename, languages, file_dir, 
                     detail = f'External: {e}'
             except Exception:
                 detail = f'External: {e}'
-        # LICENSE covers this NodeByte error identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         raise Exception(detail if detail else 'NodeByte: Server Connection Error')
 
 
@@ -1038,9 +1032,6 @@ async def _transcribe_deepgram(request, file_path, languages, file_dir, id):
 
     except Exception as e:
         log.exception(e)
-        # LICENSE covers this NodeByte error identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         detail = 'NodeByte: Server Connection Error'
         if r is not None:
             try:
@@ -1172,9 +1163,6 @@ async def _transcribe_azure(request, file_path, filename, file_dir, id):
                     detail = f'External: {res["error"].get("message", "")}'
         except Exception:
             detail = f'External: {e}'
-        # LICENSE covers this NodeByte error identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         raise HTTPException(
             status_code=e.status if e.status else 500,
             detail=detail if detail else 'NodeByte: Server Connection Error',
@@ -1345,9 +1333,6 @@ async def _transcribe_mistral(request, file_path, filename, metadata, file_dir, 
                     detail = f'External: {await r.text()}'
         except Exception:
             detail = f'External: {e}'
-        # LICENSE covers this NodeByte error identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         raise HTTPException(
             status_code=e.status if e.status else 500,
             detail=detail if detail else 'NodeByte: Server Connection Error',

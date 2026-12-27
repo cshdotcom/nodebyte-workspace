@@ -1091,9 +1091,6 @@
 						</div>
 
 						<div class="text-xs text-base-500">
-							<!-- LICENSE covers this NodeByte wordmark.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.nodebyte.cn/license. -->
 							{$i18n.t(
 								'This knowledge base retrieves from a connected source. NodeByte can query it, but cannot upload, sync, edit, delete, reset, or reindex its source data.'
 							)}

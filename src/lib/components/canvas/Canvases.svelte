@@ -208,9 +208,6 @@
 	onDestroy(() => clearTimeout(searchTimer));
 </script>
 
-<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 <PageTitle title={$i18n.t('Canvas') + ' / ' + $WEBUI_NAME} />
 
 <ConfirmDialog

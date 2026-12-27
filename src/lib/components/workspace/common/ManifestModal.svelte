@@ -44,9 +44,6 @@
 						</div>
 
 						<div class="my-2">
-							<!-- LICENSE covers this NodeByte wordmark.
-							Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							https://docs.nodebyte.cn/license. -->
 							{$i18n.t(
 								'Your entire contribution will go directly to the plugin developer; NodeByte does not take any percentage. However, the chosen funding platform might have its own fees.'
 							)}

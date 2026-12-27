@@ -502,9 +502,6 @@
 					description={$i18n.t('settings.admin.general.communitySharing.description')}
 					let:labelId
 				>
-					<!-- LICENSE covers this NodeByte Community wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 					<Switch bind:state={adminConfig.ENABLE_COMMUNITY_SHARING} ariaLabelledbyId={labelId} />
 				</AdminSettingRow>
 				<AdminSettingField

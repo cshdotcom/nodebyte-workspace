@@ -196,9 +196,6 @@
 
 			<div class="px-4 pb-4 w-full flex flex-col justify-center">
 				<div class=" text-xs text-base-600 dark:text-base-300 mb-2">
-					<!-- LICENSE covers this NodeByte wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 					{$i18n.t('NodeByte can use tools provided by any OpenAPI server.')} <br /><a
 						class="underline"
 						href="https://github.com/cshdotcom/openapi-servers"

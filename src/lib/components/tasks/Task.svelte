@@ -210,9 +210,6 @@
 <svelte:window on:keydown={keys} />
 
 {#if task}
-	<!-- LICENSE covers this NodeByte browser-title identifier.
-		Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		https://docs.nodebyte.cn/license. -->
 	<PageTitle title={`#${task.number} ${task.title} / ${$WEBUI_NAME}`} />
 {/if}
 

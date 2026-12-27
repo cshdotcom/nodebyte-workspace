@@ -385,16 +385,10 @@
 
 			<div class="px-5 pt-2 pb-5">
 				<div class="text-sm text-base-500 dark:text-base-400">
-					<!-- LICENSE covers this NodeByte Community wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 					{$i18n.t('Do you want to sync your usage stats with NodeByte Community?')}
 				</div>
 
 				<div class="mt-2 text-xs text-base-500">
-					<!-- LICENSE covers this NodeByte wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 					{$i18n.t(
 						'Participate in community leaderboards and evaluations! Syncing aggregated usage stats helps drive research and improvements to NodeByte. Your privacy is paramount: no message content is ever shared.'
 					)}
@@ -405,9 +399,6 @@
 						{$i18n.t('What is shared:')}
 					</div>
 					<ul class="list-disc list-inside space-y-0.5 ms-1 mb-2">
-						<!-- LICENSE covers this NodeByte wordmark.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.nodebyte.cn/license. -->
 						<li>{$i18n.t('NodeByte version')}</li>
 						<li>{$i18n.t('Model names and usage frequency')}</li>
 						<li>{$i18n.t('Message counts and response timestamps')}</li>

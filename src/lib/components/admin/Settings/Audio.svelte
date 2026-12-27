@@ -761,9 +761,6 @@
 					<Switch bind:state={STT_MISTRAL_USE_CHAT_COMPLETIONS} ariaLabelledbyId={labelId} />
 				</AdminSettingRow>
 			{:else if STT_ENGINE === ''}
-				<!-- LICENSE covers this NodeByte wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 				<AdminSettingField
 					label={$i18n.t('settings.admin.audio.sttWhisperModel.label')}
 					description={$i18n.t('settings.admin.audio.sttWhisperModel.description')}
@@ -963,9 +960,6 @@
 					</SettingsSelect>
 				</AdminSettingField>
 			{:else if TTS_ENGINE === 'transformers'}
-				<!-- LICENSE covers this NodeByte wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 				<AdminSettingField
 					label={$i18n.t('settings.admin.audio.ttsModel.label')}
 					description={$i18n.t('settings.admin.audio.ttsModel.description')}

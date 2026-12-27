@@ -155,9 +155,6 @@
 							/>
 						</AdminSettingField>
 
-						<!-- LICENSE covers this NodeByte wordmark.
-							Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							https://docs.nodebyte.cn/license. -->
 						<AdminSettingRow
 							label={$i18n.t('settings.admin.codeExecution.codeExecutionJupyterAuth.label')}
 							description={$i18n.t(
@@ -277,9 +274,6 @@
 							/>
 						</AdminSettingField>
 
-						<!-- LICENSE covers this NodeByte wordmark.
-							Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							https://docs.nodebyte.cn/license. -->
 						<AdminSettingRow
 							label={$i18n.t('settings.admin.codeExecution.codeInterpreterJupyterAuth.label')}
 							description={$i18n.t(

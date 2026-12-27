@@ -602,9 +602,6 @@ async def get_oauth_client_info_with_dynamic_client_registration(
         redirect_base_url = (str(webui_url or request.base_url)).rstrip('/')
 
         oauth_client_metadata = OAuthClientMetadata(
-            # LICENSE covers this NodeByte OAuth client identifier.
-            # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-            # https://docs.nodebyte.cn/license.
             client_name='NodeByte',
             redirect_uris=[f'{redirect_base_url}/oauth/clients/{client_id}/callback'],
             grant_types=['authorization_code', 'refresh_token'],
@@ -803,9 +800,6 @@ async def get_oauth_client_info_with_client_id_metadata_document(
         )
 
         oauth_client_info = OAuthClientInformationFull(
-            # LICENSE covers this NodeByte OAuth client identifier.
-            # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-            # https://docs.nodebyte.cn/license.
             client_name='NodeByte',
             client_id=client_metadata_url,
             redirect_uris=[f'{base_url}/oauth/clients/{client_id}/callback'],

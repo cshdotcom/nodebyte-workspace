@@ -45,9 +45,6 @@
 		const _chat = chat.chat;
 		console.log('share', _chat);
 
-		// LICENSE covers this NodeByte Community wordmark.
-		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		// https://docs.nodebyte.cn/license.
 		toast.success($i18n.t('Redirecting you to NodeByte Community'));
 		const url = 'https://nodebyte.cn';
 		// const url = 'http://localhost:5173';
@@ -215,9 +212,6 @@
 								shareChat();
 							}}
 						>
-							<!-- LICENSE covers this NodeByte Community wordmark.
-							Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							https://docs.nodebyte.cn/license. -->
 							{$i18n.t('Share to NodeByte Community')}
 						</button>
 					{/if}

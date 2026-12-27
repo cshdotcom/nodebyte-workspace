@@ -59,9 +59,6 @@ def search_yacy(
         query_url,
         auth=yacy_auth,
         headers={
-            # LICENSE covers this NodeByte user-agent identifier.
-            # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-            # https://docs.nodebyte.cn/license.
             'User-Agent': 'NodeByte (https://github.com/cshdotcom/nodebyte-workspace) RAG Bot',
             'Accept': 'text/html',
             'Accept-Encoding': 'gzip, deflate',

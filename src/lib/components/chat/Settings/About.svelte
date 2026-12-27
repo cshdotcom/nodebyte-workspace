@@ -94,9 +94,6 @@
 		<UserSettingSection title={$i18n.t('settings.personal.about.title')} first>
 			<UserSettingRow>
 				<div slot="label" class="flex flex-col gap-1 text-xs text-base-800 dark:text-base-200">
-					<!-- LICENSE covers this NodeByte About identifier.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 					<div>
 						{`${$WEBUI_NAME} ${$i18n.t('settings.personal.about.sections.version.title')}`}
 					</div>
@@ -163,9 +160,6 @@
 			</UserSettingRow>
 
 			{#if $config?.license_metadata}
-				<!-- LICENSE covers this NodeByte license attribution.
-				Do not alter, remove, obscure, or replace it except as LICENSE permits:
-				https://docs.nodebyte.cn/license. -->
 				<div class="text-xs text-base-600 dark:text-base-400">
 					{#if !$WEBUI_NAME.includes('NodeByte')}
 						<span>{$WEBUI_NAME}</span> -
@@ -224,9 +218,6 @@
 			</div>
 
 			<div class="text-xs text-base-500 dark:text-base-400">
-				<!-- LICENSE covers this NodeByte copyright attribution.
-				Do not alter, remove, obscure, or replace it except as LICENSE permits:
-				https://docs.nodebyte.cn/license. -->
 				{$i18n.t('Copyright (c)')}
 				{new Date().getFullYear()}
 				<a href="https://nodebyte.cn" target="_blank" class="underline">NodeByte Inc.</a>
@@ -235,9 +226,6 @@
 				>
 			</div>
 
-			<!-- LICENSE covers this NodeByte logo.
-			Do not alter, remove, obscure, or replace it except as LICENSE permits:
-			https://docs.nodebyte.cn/license. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
 			<img
 				src="{WEBUI_BASE_URL}/static/splash.png"

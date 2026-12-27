@@ -385,9 +385,6 @@
 	{/if}
 
 	{#if showIdentifier}
-		<!-- LICENSE covers this NodeByte footer identifier.
-		Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		https://docs.nodebyte.cn/license. -->
 		<div class="mt-2 text-xs text-base-600 dark:text-base-400">
 			{$WEBUI_NAME} ‧ v{WEBUI_VERSION}
 		</div>

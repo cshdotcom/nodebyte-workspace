@@ -149,9 +149,6 @@
 	};
 
 	const shareHandler = async () => {
-		// LICENSE covers this NodeByte Community wordmark.
-		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		// https://docs.nodebyte.cn/license.
 		toast.success($i18n.t('Redirecting you to NodeByte Community'));
 
 		// remove snapshot from feedbacks

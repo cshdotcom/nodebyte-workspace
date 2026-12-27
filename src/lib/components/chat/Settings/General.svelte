@@ -167,9 +167,6 @@
 						href="https://docs.nodebyte.cn/contributing#translate-the-ui"
 						target="_blank"
 					>
-						<!-- LICENSE covers this NodeByte wordmark.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.nodebyte.cn/license. -->
 						{$i18n.t('Help us translate NodeByte!')}
 					</a>
 				</div>

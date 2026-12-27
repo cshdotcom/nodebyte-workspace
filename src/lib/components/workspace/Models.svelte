@@ -295,9 +295,6 @@
 	};
 
 	const shareModelHandler = async (model) => {
-		// LICENSE covers this NodeByte Community wordmark.
-		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		// https://docs.nodebyte.cn/license.
 		toast.success($i18n.t('Redirecting you to NodeByte Community'));
 
 		const url = 'https://nodebyte.cn';
@@ -534,9 +531,6 @@
 
 <WorkspaceAccessModal bind:this={accessModal} resourceType="models" onUpdated={getModelList} />
 
-<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 <PageTitle title={$i18n.t('Models') + ' / ' + $WEBUI_NAME} />
 
 <h1 class="sr-only">{$i18n.t('Models')}</h1>
@@ -782,9 +776,6 @@
 												loading="lazy"
 												decoding="async"
 												on:error={(e) => {
-													// LICENSE covers this NodeByte fallback logo.
-													// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-													// https://docs.nodebyte.cn/license.
 													if (!e.target.src.endsWith('/favicon.png')) e.target.src = '/favicon.png';
 												}}
 											/>

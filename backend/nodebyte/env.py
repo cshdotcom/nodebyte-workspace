@@ -16,7 +16,6 @@ from uuid import uuid4
 
 import markdown
 from bs4 import BeautifulSoup
-from cryptography.hazmat.primitives import serialization
 
 # Load .env file
 
@@ -980,40 +979,9 @@ if ENABLE_SCIM and not SCIM_AUTH_PROVIDER:
         'to enable externalId storage.'
     )
 
-# LICENSE_KEY
-
-LICENSE_KEY = os.getenv('LICENSE_KEY', '')
-
-LICENSE_BLOB = None
-LICENSE_BLOB_PATH = os.getenv('LICENSE_BLOB_PATH', DATA_DIR / 'l.data')
-if LICENSE_BLOB_PATH and os.path.exists(LICENSE_BLOB_PATH):
-    with open(LICENSE_BLOB_PATH, 'rb') as f:
-        LICENSE_BLOB = f.read()
-
-LICENSE_PUBLIC_KEY = os.getenv('LICENSE_PUBLIC_KEY', '')
-
-pk = None
-if LICENSE_PUBLIC_KEY:
-    pk = serialization.load_pem_public_key(
-        f"""
------BEGIN PUBLIC KEY-----
-{LICENSE_PUBLIC_KEY}
------END PUBLIC KEY-----
-""".encode()
-    )
-
-
 # WEBUI Identity
 
-# LICENSE covers this NodeByte branding surface, including name, logo,
-# visual, textual, symbolic identifiers, metadata, and surrounding UI.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 WEBUI_NAME = os.getenv('WEBUI_NAME', 'NodeByte')
-# LICENSE covers this NodeByte branding surface, including this favicon
-# and any visual, textual, or symbolic identifiers it preserves.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 WEBUI_FAVICON_URL = '/static/favicon.png'
 WEBUI_BUILD_HASH = os.getenv('WEBUI_BUILD_HASH', 'dev-build')
 TRUSTED_SIGNATURE_KEY = os.getenv('TRUSTED_SIGNATURE_KEY', '')
@@ -1065,10 +1033,6 @@ except ValueError:
 
 # Progressive Web App
 
-# LICENSE covers this install-time NodeByte branding surface, including
-# names, logos, manifests, metadata, and surrounding UI.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 EXTERNAL_PWA_MANIFEST_URL = os.getenv('EXTERNAL_PWA_MANIFEST_URL', None)
 
 # Group defaults

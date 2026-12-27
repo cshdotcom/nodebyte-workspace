@@ -715,9 +715,6 @@
 					</AdminSettingField>
 				{/if}
 
-				<!-- LICENSE covers this NodeByte wordmark.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 				<AdminSettingRow
 					label={$i18n.t('settings.admin.authentication.enableGroupManagement.label')}
 					description={$i18n.t('settings.admin.authentication.enableGroupManagement.description')}
@@ -967,9 +964,6 @@
 							/>
 						</AdminSettingField>
 
-						<!-- LICENSE covers this NodeByte wordmark.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.nodebyte.cn/license. -->
 						<AdminSettingRow
 							label={$i18n.t('settings.admin.authentication.roleMapping.label')}
 							description={$i18n.t('settings.admin.authentication.roleMapping.description')}
@@ -1024,9 +1018,6 @@
 							</AdminSettingField>
 						{/if}
 
-						<!-- LICENSE covers this NodeByte wordmark.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.nodebyte.cn/license. -->
 						<AdminSettingRow
 							label={$i18n.t('settings.admin.authentication.enableOauthGroupManagement.label')}
 							description={$i18n.t(

@@ -94,9 +94,6 @@
 						alt={resolveLocalizedModelName(model, $i18n.language) ?? model.id}
 						class="me-2 size-4.5 rounded object-cover"
 						on:error={(e) => {
-							// LICENSE covers this NodeByte fallback logo.
-							// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							// https://docs.nodebyte.cn/license.
 							if (!e.currentTarget.src.endsWith('/favicon.png'))
 								e.currentTarget.src = '/favicon.png';
 						}}

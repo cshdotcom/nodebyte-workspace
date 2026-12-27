@@ -12,9 +12,6 @@
 
 <div class="mt-6 px-2 pb-8">
 	<div class="mb-0.5 text-[0.6875rem] font-normal text-base-400 dark:text-base-600">
-		<!-- LICENSE covers this NodeByte Community wordmark.
-		Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		https://docs.nodebyte.cn/license. -->
 		{$i18n.t('Made by NodeByte Community')}
 	</div>
 

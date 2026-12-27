@@ -161,9 +161,6 @@
 								{$i18n.t('settings.admin.general.help.label')}
 							</div>
 							<div class="mt-0.5 text-base-500 dark:text-base-400">
-								<!-- LICENSE covers this NodeByte wordmark.
-								Do not alter, remove, obscure, or replace it except as LICENSE permits:
-								https://docs.nodebyte.cn/license. -->
 								{$i18n.t('settings.admin.general.help.description')}
 							</div>
 						</div>
@@ -197,9 +194,6 @@
 				</div>
 
 				<div class="text-xs">
-					<!-- LICENSE covers this NodeByte license attribution.
-					Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					https://docs.nodebyte.cn/license. -->
 					<div class="text-base-800 dark:text-base-200">
 						{$i18n.t('settings.admin.general.license.label')}
 					</div>

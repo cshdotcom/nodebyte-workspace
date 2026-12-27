@@ -37,9 +37,6 @@
 				...modelInfo,
 				meta: {
 					...modelInfo.meta,
-					// LICENSE covers this NodeByte fallback logo.
-					// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-					// https://docs.nodebyte.cn/license.
 					profile_image_url:
 						modelInfo.meta.profile_image_url ?? `${WEBUI_BASE_URL}/static/favicon.png`,
 					suggestion_prompts: modelInfo.meta.suggestion_prompts

@@ -111,9 +111,6 @@
 	import PageTitle from '$lib/components/common/PageTitle.svelte';
 </script>
 
-<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 <PageTitle title={$i18n.t('Workspace') + ' / ' + $WEBUI_NAME} />
 
 {#if loaded}

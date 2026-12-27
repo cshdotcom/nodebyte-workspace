@@ -20,9 +20,6 @@ def version_callback(value: bool) -> None:
     if value:
         from nodebyte.env import VERSION
 
-        # LICENSE covers this NodeByte CLI identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         typer.echo(f'NodeByte version: {VERSION}')
         raise typer.Exit()
 

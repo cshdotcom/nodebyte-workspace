@@ -2,8 +2,6 @@
 
 This directory contains NodeByte branding assets, including favicons, logos, splash images, app icons, and web app manifest icons.
 
-NodeByte branding in this directory includes assets, filenames, metadata, manifests, references, and surrounding UI that present or preserve the NodeByte name, logo, visual, textual, or symbolic identifiers.
+NodeByte branding in this directory keeps the product's visual identity consistent.
 
-Do not alter, remove, obscure, or replace NodeByte branding except as permitted by `LICENSE`.
-
-See also: https://docs.nodebyte.cn/license.
+Replace these assets when you want a different identity; `deploy/brand/apply.sh` is the supported way to regenerate them.

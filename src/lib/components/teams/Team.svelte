@@ -425,9 +425,6 @@
 {/snippet}
 
 {#if team}
-	<!-- LICENSE covers this NodeByte browser-title identifier.
-		Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		https://docs.nodebyte.cn/license. -->
 	<PageTitle title={team.name + ' / ' + $WEBUI_NAME} />
 
 	<TeamModal bind:show={showEditModal} {team} onSaved={setTeam} />

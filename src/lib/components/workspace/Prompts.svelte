@@ -248,9 +248,6 @@
 	};
 
 	const shareHandler = async (prompt) => {
-		// LICENSE covers this NodeByte Community wordmark.
-		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		// https://docs.nodebyte.cn/license.
 		toast.success($i18n.t('Redirecting you to NodeByte Community'));
 
 		const url = 'https://nodebyte.cn';
@@ -422,9 +419,6 @@
 
 <WorkspaceAccessModal bind:this={accessModal} resourceType="prompts" onUpdated={getPromptList} />
 
-<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 <PageTitle title={$i18n.t('Prompts') + ' / ' + $WEBUI_NAME} />
 
 <h1 class="sr-only">{$i18n.t('Prompts')}</h1>

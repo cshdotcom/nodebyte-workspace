@@ -236,9 +236,6 @@
 </script>
 
 <svelte:head>
-	<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 	<title>
 		{`${$WEBUI_NAME}`}
 	</title>
@@ -300,9 +297,6 @@
 						<div id="auth-login-card" class="my-auto w-full sm:max-w-xs">
 							{#if $config?.metadata?.auth_logo_position === 'center'}
 								<div class="flex justify-center mb-6">
-									<!-- LICENSE covers this NodeByte sign-in logo.
-									Do not alter, remove, obscure, or replace it except as LICENSE permits:
-									https://docs.nodebyte.cn/license. -->
 									<img
 										id="logo"
 										crossorigin="anonymous"
@@ -677,9 +671,6 @@
 			>
 				<div class="flex space-x-2">
 					<div class=" self-center">
-						<!-- LICENSE covers this NodeByte sign-in logo.
-						Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						https://docs.nodebyte.cn/license. -->
 						<img
 							id="logo"
 							crossorigin="anonymous"

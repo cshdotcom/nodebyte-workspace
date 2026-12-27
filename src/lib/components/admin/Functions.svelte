@@ -177,9 +177,6 @@
 	const saveHandler = async (data: any) => {
 		const manifest: Record<string, string> = extractFrontmatter(data.content);
 		if (compareVersion(manifest?.required_nodebyte_version ?? '0.0.0', WEBUI_VERSION)) {
-			// LICENSE covers this NodeByte wordmark.
-			// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-			// https://docs.nodebyte.cn/license.
 			toast.error(
 				$i18n.t(
 					'NodeByte version (v{{NODEBYTE_VERSION}}) is lower than required version (v{{REQUIRED_VERSION}})',
@@ -238,9 +235,6 @@
 			return null;
 		});
 
-		// LICENSE covers this NodeByte Community wordmark.
-		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		// https://docs.nodebyte.cn/license.
 		toast.success($i18n.t('Redirecting you to NodeByte Community'));
 
 		const url = 'https://nodebyte.cn';
@@ -412,9 +406,6 @@
 </script>
 
 <svelte:head>
-	<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 	<title>
 		{$i18n.t('Functions')} / {$WEBUI_NAME}
 	</title>

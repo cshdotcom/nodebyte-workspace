@@ -344,9 +344,6 @@
 
 <WorkspaceAccessModal bind:this={accessModal} resourceType="knowledge" onUpdated={init} />
 
-<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 <PageTitle title={$i18n.t('Knowledge') + ' / ' + $WEBUI_NAME} />
 
 <h1 class="sr-only">{$i18n.t('Knowledge')}</h1>

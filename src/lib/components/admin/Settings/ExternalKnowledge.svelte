@@ -1068,9 +1068,6 @@
 
 									{#if !textSearch}
 										<div class="text-xs text-base-500 mt-1">
-											<!-- LICENSE covers this NodeByte wordmark.
-										Do not alter, remove, obscure, or replace it except as LICENSE permits:
-										https://docs.nodebyte.cn/license. -->
 											{$i18n.t(
 												'External vectors must be generated with the same embedding model configured in NodeByte.'
 											)}

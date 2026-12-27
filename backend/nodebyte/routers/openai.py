@@ -627,9 +627,6 @@ async def speech(request: Request, user=Depends(get_verified_user)):
                 except Exception:
                     detail = f'External: {e}'
 
-            # LICENSE covers this NodeByte error identifier.
-            # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-            # https://docs.nodebyte.cn/license.
             raise HTTPException(
                 status_code=r.status if r else 500,
                 detail=detail if detail else 'NodeByte: Server Connection Error',
@@ -895,9 +892,6 @@ async def get_models(request: Request, url_idx: int | None = None, user=Depends(
         except aiohttp.ClientError as e:
             # ClientError covers all aiohttp requests issues
             log.exception(f'Client error: {str(e)}')
-            # LICENSE covers this NodeByte error identifier.
-            # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-            # https://docs.nodebyte.cn/license.
             raise HTTPException(status_code=500, detail='NodeByte: Server Connection Error')
         except Exception as e:
             log.exception(f'Unexpected error: {e}')
@@ -2134,9 +2128,6 @@ async def proxy(path: str, request: Request, user=Depends(get_verified_user)):
         raise
     except Exception as e:
         log.exception(e)
-        # LICENSE covers this NodeByte error identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         raise HTTPException(
             status_code=r.status if r else 500,
             detail='NodeByte: Server Connection Error',

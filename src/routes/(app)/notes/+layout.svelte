@@ -23,9 +23,6 @@
 </script>
 
 <svelte:head>
-	<!-- LICENSE covers this NodeByte browser-title identifier.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 	<title>
 		{$i18n.t('Notes')} / {$WEBUI_NAME}
 	</title>

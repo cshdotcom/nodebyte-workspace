@@ -662,9 +662,6 @@ Conversation:
             'messages': [
                 {
                     'role': 'system',
-                    # LICENSE covers this NodeByte system identifier.
-                    # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-                    # https://docs.nodebyte.cn/license.
                     'content': "You are NodeByte's private memory reviewer. Return only valid JSON.",
                 },
                 {'role': 'user', 'content': review_prompt},

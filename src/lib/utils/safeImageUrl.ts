@@ -1,8 +1,5 @@
 import { WEBUI_BASE_URL } from '$lib/constants';
 
-// LICENSE covers this NodeByte fallback logo.
-// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-// https://docs.nodebyte.cn/license.
 const PLACEHOLDER_IMAGE = '/favicon.png';
 
 /**

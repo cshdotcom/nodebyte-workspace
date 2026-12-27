@@ -74,9 +74,6 @@
 				? ' -mt-1'
 				: 'text-center items-center justify-center'}  self-start text-base-600 dark:text-base-400"
 		>
-			<!-- LICENSE covers this NodeByte footer identifier.
-			Do not alter, remove, obscure, or replace it except as LICENSE permits:
-			https://docs.nodebyte.cn/license. -->
 			{$WEBUI_NAME} ‧ v{WEBUI_VERSION}
 		</div>
 	{/if}

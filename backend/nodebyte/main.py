@@ -113,7 +113,6 @@ from nodebyte.env import (
     EXTERNAL_PWA_MANIFEST_URL,
     GLOBAL_LOG_LEVEL,
     INSTANCE_ID,
-    LICENSE_KEY,
     LOG_FORMAT,
     MAX_BODY_LOG_SIZE,
     OFFLINE_MODE,
@@ -248,7 +247,6 @@ from nodebyte.utils.auth import (
     decode_token,
     get_admin_user,
     get_http_authorization_cred,
-    get_license_data,
     get_verified_user,
     get_token_user,
 )
@@ -401,9 +399,6 @@ https://github.com/cshdotcom/nodebyte-workspace
         print(banner)
     except UnicodeEncodeError:
         # Stdout can't encode the box-drawing banner (Windows cp1252, redirected/headless stdout); fall back to ASCII.
-        # LICENSE covers this NodeByte CLI identifier.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         print(f'NodeByte v{VERSION} - building the best AI user interface.\nhttps://github.com/cshdotcom/nodebyte-workspace')
 
 
@@ -457,10 +452,6 @@ async def lifespan(app: FastAPI):
         }
     )
     await publish_event(request, EVENTS.SYSTEM_STARTUP_STARTED, source='system')
-
-    license_task = None
-    if LICENSE_KEY:
-        license_task = asyncio.create_task(asyncio.to_thread(get_license_data, app, LICENSE_KEY))
 
     # Create admin account from env vars if specified and no users exist
     if WEBUI_ADMIN_EMAIL and WEBUI_ADMIN_PASSWORD:
@@ -561,13 +552,6 @@ async def lifespan(app: FastAPI):
         app.state.prefetch_tool_servers = asyncio.create_task(prefetch_tool_servers())
 
     # Mark application as ready to accept traffic from a startup perspective.
-    if license_task:
-        try:
-            await asyncio.wait_for(asyncio.shield(license_task), timeout=2)
-        except asyncio.TimeoutError:
-            log.warning('License data retrieval is still pending; continuing startup without it')
-        except Exception as e:
-            log.warning(f'License data retrieval failed during startup: {e}')
 
     app.state.startup_complete = True
     await publish_event(request, EVENTS.SYSTEM_STARTUP_COMPLETED, source='system')
@@ -605,9 +589,6 @@ async def lifespan(app: FastAPI):
 # ENABLE_JITER: jiter for request-body parsing; responses keep starlette's and FastAPI's own encoders.
 apply_jiter_request_json()
 
-# LICENSE covers this NodeByte API metadata identifier.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 app = FastAPI(
     title='NodeByte',
     docs_url='/docs' if ENV == 'dev' else None,
@@ -638,10 +619,6 @@ app.state.oauth_client_manager = oauth_client_manager
 app.state.instance_id = None
 app.state.redis = None
 
-# LICENSE covers this NodeByte branding surface, including name, logo,
-# visual, textual, symbolic identifiers, metadata, and surrounding UI.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 app.state.WEBUI_NAME = WEBUI_NAME
 app.state.LICENSE_METADATA = None
 app.state.USER_COUNT = None
@@ -3146,10 +3123,6 @@ async def oauth_backchannel_logout(
 async def get_manifest_json():
     external_pwa_manifest_url = getattr(app.state, 'EXTERNAL_PWA_MANIFEST_URL', None)
     if external_pwa_manifest_url:
-        # LICENSE covers this install-time NodeByte branding surface, including
-        # names, logos, manifests, metadata, and surrounding UI.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         session = await get_session()
         async with session.get(
             external_pwa_manifest_url,
@@ -3158,10 +3131,6 @@ async def get_manifest_json():
             r.raise_for_status()
             return await r.json()
     else:
-        # LICENSE covers this generated NodeByte install branding surface,
-        # including names, logos, manifests, metadata, and surrounding UI.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         return {
             'name': app.state.WEBUI_NAME,
             'short_name': app.state.WEBUI_NAME,
@@ -3171,9 +3140,6 @@ async def get_manifest_json():
             'background_color': '#121212',
             'theme_color': '#121212',
             'icons': [
-                # LICENSE covers this NodeByte install icon.
-                # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-                # https://docs.nodebyte.cn/license.
                 {
                     'src': '/static/logo.png',
                     'type': 'image/png',
@@ -3198,9 +3164,6 @@ async def get_manifest_json():
 @app.get('/opensearch.xml')
 async def get_opensearch_xml():
     webui_url = await Config.get('webui.url')
-    # LICENSE covers this NodeByte search identifier.
-    # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-    # https://docs.nodebyte.cn/license.
     xml_content = rf"""
     <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
     <ShortName>{app.state.WEBUI_NAME}</ShortName>

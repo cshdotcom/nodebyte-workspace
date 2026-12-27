@@ -558,9 +558,6 @@
 						`${data.title} / NodeByte`,
 						{
 							body: timeStr,
-							// LICENSE covers this NodeByte notification identifier.
-							// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							// https://docs.nodebyte.cn/license.
 							icon: `${WEBUI_BASE_URL}/static/favicon.png`
 						},
 						'/calendar'
@@ -640,9 +637,6 @@
 								`${displayTitle} / NodeByte`,
 								{
 									body: contentPreview,
-									// LICENSE covers this NodeByte notification identifier.
-									// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-									// https://docs.nodebyte.cn/license.
 									icon: `${WEBUI_BASE_URL}/static/favicon.png`
 								},
 								`/c/${event.chat_id}`
@@ -781,9 +775,6 @@
 
 				if ($isLastActiveTab) {
 					if ($settings?.notificationEnabled ?? false) {
-						// LICENSE covers this NodeByte notification identifier.
-						// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-						// https://docs.nodebyte.cn/license.
 						notify(
 							`${title} / NodeByte`,
 							{
@@ -1256,10 +1247,6 @@
 		if (backendConfig) {
 			// Save Backend Status to Store
 			await config.set(backendConfig);
-			// LICENSE covers this NodeByte branding surface, including name, logo,
-			// visual, textual, symbolic identifiers, metadata, and surrounding UI.
-			// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-			// https://docs.nodebyte.cn/license.
 			await WEBUI_NAME.set(backendConfig.name);
 
 			if ($config) {
@@ -1352,10 +1339,6 @@
 <svelte:window on:click={unlockNotificationSound} on:keydown={unlockNotificationSound} />
 
 <svelte:head>
-	<!-- LICENSE covers this NodeByte branding surface, including name, logo,
-	visual, textual, symbolic identifiers, metadata, and surrounding UI.
-	Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	https://docs.nodebyte.cn/license. -->
 	<title>{$WEBUI_NAME}</title>
 	<link crossorigin="anonymous" rel="icon" href="{WEBUI_BASE_URL}/static/favicon.png" />
 

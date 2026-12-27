@@ -662,9 +662,6 @@
 							</div>
 
 							<div class="text-xs text-base-500">
-								<!-- LICENSE covers this NodeByte wordmark.
-									Do not alter, remove, obscure, or replace it except as LICENSE permits:
-									https://docs.nodebyte.cn/license. -->
 								{$i18n.t(
 									'Event names may change as NodeByte evolves. Use broad patterns like user.* for integrations that should continue across new related events.'
 								)}

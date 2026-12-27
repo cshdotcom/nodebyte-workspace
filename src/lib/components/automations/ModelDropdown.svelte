@@ -127,9 +127,6 @@
 							class="rounded-md size-5 items-center me-2"
 							loading="lazy"
 							on:error={(e) => {
-								// LICENSE covers this NodeByte fallback logo.
-								// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-								// https://docs.nodebyte.cn/license.
 								if (!e.currentTarget.src.endsWith('/favicon.png'))
 									e.currentTarget.src = '/favicon.png';
 							}}

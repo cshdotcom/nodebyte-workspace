@@ -344,9 +344,6 @@ def _notification_webhook_content(event: Any) -> tuple[str, str, dict[str, Any],
     return str(title), message, event.model_dump(), message if title else None
 
 
-# LICENSE covers this NodeByte notification identifier.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 async def test_target(user_id: str, target_id: str, app_name: str = 'NodeByte') -> dict[str, Any]:
     notifications = await _load_notifications(user_id)
     target = _find_target(notifications, target_id)
@@ -355,9 +352,6 @@ async def test_target(user_id: str, target_id: str, app_name: str = 'NodeByte') 
     await _send_webhook(
         app_name,
         target,
-        # LICENSE covers this NodeByte notification copy.
-        # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-        # https://docs.nodebyte.cn/license.
         'This is a test notification from NodeByte.',
         {'action': 'test', 'user_id': user_id},
         'Test notification',
@@ -365,9 +359,6 @@ async def test_target(user_id: str, target_id: str, app_name: str = 'NodeByte') 
     return {'ok': True}
 
 
-# LICENSE covers this NodeByte notification identifier.
-# Do not alter, remove, obscure, or replace it except as LICENSE permits:
-# https://docs.nodebyte.cn/license.
 async def notify_target(
     user_id: str,
     message: str,
@@ -416,9 +407,6 @@ async def dispatch_notification_event(app: Any, event: Any) -> None:
 
     from nodebyte.events import event_user_ids
 
-    # LICENSE covers this NodeByte notification identifier.
-    # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-    # https://docs.nodebyte.cn/license.
     app_name = getattr(getattr(app, 'state', None), 'WEBUI_NAME', 'NodeByte')
     for user_id in event_user_ids(event):
         try:

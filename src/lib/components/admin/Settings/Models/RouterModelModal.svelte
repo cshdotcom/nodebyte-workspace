@@ -50,9 +50,6 @@
 		}
 	};
 
-	// LICENSE covers this NodeByte fallback logo.
-	// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-	// https://docs.nodebyte.cn/license.
 	let profileImageUrl = `${WEBUI_BASE_URL}/favicon.png`;
 	let description = '';
 
@@ -172,9 +169,6 @@
 
 		name = '';
 		id = '';
-		// LICENSE covers this NodeByte fallback logo.
-		// Do not alter, remove, obscure, or replace it except as LICENSE permits:
-		// https://docs.nodebyte.cn/license.
 		profileImageUrl = `${WEBUI_BASE_URL}/favicon.png`;
 		description = '';
 		initRoutes();
@@ -345,9 +339,6 @@
 									}
 								}}
 							/>
-							<!-- LICENSE covers this NodeByte fallback logo.
-							Do not alter, remove, obscure, or replace it except as LICENSE permits:
-							https://docs.nodebyte.cn/license. -->
 							<div class="group relative size-12 shrink-0">
 								<button
 									class="group relative flex size-full items-center overflow-hidden rounded-xl {profileImageUrl !==

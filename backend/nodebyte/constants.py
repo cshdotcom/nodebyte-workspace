@@ -127,9 +127,6 @@ class ERROR_MESSAGES(str, Enum):
     FEATURE_DISABLED = lambda name='': f'{name} is disabled'
     INPUT_TOO_LONG = lambda size='': f'Input prompt exceeds maximum length of {size}'
     MODEL_CONNECTION_CLOSED = 'The connection to the model closed before the reply finished.'
-    # LICENSE covers this NodeByte error identifier.
-    # Do not alter, remove, obscure, or replace it except as LICENSE permits:
-    # https://docs.nodebyte.cn/license.
     SERVER_CONNECTION_ERROR = 'NodeByte: Server Connection Error'
     REQUIRED_FIELD_EMPTY = lambda name='': f'Required field {name} is empty'
     OAUTH_NOT_CONFIGURED = lambda name='': f"Provider '{name}' is not configured"
