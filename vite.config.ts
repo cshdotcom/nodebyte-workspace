@@ -61,7 +61,8 @@ export default defineConfig({
 	},
 	build: {
 		target: 'es2022',
-		sourcemap: true
+		// 生产默认不产出 sourcemap：完整映射会让 Rollup 在渲染阶段内存翻倍
+		sourcemap: process.env.VITE_SOURCEMAP === 'true'
 	},
 	optimizeDeps: {
 		esbuildOptions: { target: 'es2022' }
