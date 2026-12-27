@@ -33,6 +33,7 @@ from nodebyte.models.sandbox_usage import (
     SandboxTrafficsTable,
 )
 from nodebyte.models.users import UserModel
+from nodebyte.runtime import cf_settings as cf
 from nodebyte.runtime.docker import DockerClient, DockerError
 from nodebyte.runtime.orchestrator import (
     LaunchRequest,
@@ -295,8 +296,12 @@ async def publish(
     sandbox = await _load(db, user, sandbox_id)
     if not BASE_DOMAIN:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='未配置 BASE_DOMAIN')
-    if not CF_TUNNEL_ID:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='未配置 CF_TUNNEL_ID')
+    cf_conf = await cf.load(db)
+    if not cf_conf.configured:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            detail='还没配置 Cloudflare 凭据，请在管理后台的 Cloudflare 一栏填写 token 与 zone',
+        )
 
     from nodebyte.sandbox.naming import (
         DomainError,
@@ -355,16 +360,14 @@ async def publish(
     except PublishDenied as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
-    api = CloudflareAPI(CF_API_TOKEN, CF_ACCOUNT_ID, CF_ZONE_ID)
     try:
-        await api.ensure_dns_record(hostname, CF_TUNNEL_ID)
-        await api.put_tunnel_config(
-            CF_TUNNEL_ID,
-            [
-                Route(hostname, service_for_container(sandbox.container_name, form.port)).to_ingress(),
-                {'service': 'http_status:404'},
-            ],
+        await cf.ensure_dns_and_ingress(
+            cf_conf,
+            hostname,
+            service_for_container(sandbox.container_name, form.port),
         )
+    except cf.CfConfigError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except TunnelError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
@@ -587,3 +590,47 @@ async def sandbox_addresses(
         ).as_dict(),
         'note': 'urls 中的地址未发布时不可访问，发布后才生效',
     }
+
+
+# -- Cloudflare 凭据（管理员在后台填写） -----------------------------------
+
+
+@router.get('/settings/cloudflare')
+async def get_cloudflare(
+    user: UserModel = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """返回配置状态；token 只给掩码，不回明文。"""
+
+    conf = await cf.load(db)
+    return conf.as_dict()
+
+
+@router.put('/settings/cloudflare')
+async def put_cloudflare(
+    payload: dict,
+    user: UserModel = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """保存凭据。空字段表示沿用原值；token 传掩码不会覆盖原 token。"""
+
+    try:
+        incoming = cf.CfSettings.from_dict(payload)
+        merged = await cf.save(db, incoming)
+    except cf.CfConfigError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return merged.as_dict()
+
+
+@router.post('/settings/cloudflare/test')
+async def test_cloudflare(
+    user: UserModel = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """按官方接口实测：token 是否 active、zone 是否可读、隧道是否存在。"""
+
+    conf = await cf.load(db)
+    try:
+        return await cf.verify(conf)
+    except cf.CfConfigError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

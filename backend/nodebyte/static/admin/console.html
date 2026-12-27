@@ -81,6 +81,31 @@
     <pre id="policyOut">—</pre>
   </section>
 
+
+  <section>
+    <h2>Cloudflare</h2>
+    <div class="hint">填好保存即可生效，无需重启；token 只显示掩码。</div>
+    <label for="cf_token">API Token</label>
+    <input id="cf_token" type="password" placeholder="粘贴 token，留空表示不改" autocomplete="off" />
+    <div class="row">
+      <div><label for="cf_account">Account ID</label><input id="cf_account" /></div>
+      <div><label for="cf_zone">Zone ID</label><input id="cf_zone" /></div>
+    </div>
+    <div class="row">
+      <div><label for="cf_tunnel">隧道 ID</label><input id="cf_tunnel" /></div>
+      <div><label for="cf_domain">基础域名</label><input id="cf_domain" placeholder="nodebyte.cn" /></div>
+    </div>
+    <button onclick="saveCf()">保存</button>
+    <button class="ghost" onclick="testCf()">测试连接</button>
+    <pre id="cfOut">—</pre>
+  </section>
+
+  <section>
+    <h2>工作区文件</h2>
+    <div class="hint">工具的大结果都在这里；不可直读的文件会标注该用什么工具。</div>
+    <button class="ghost" onclick="loadWorkspace()">刷新</button>
+    <pre id="wsOut">—</pre>
+  </section>
   <section>
     <h2>MCP 与用户权限</h2>
     <div class="row">
@@ -109,6 +134,34 @@
     <button class="ghost" onclick="loadClients()">刷新列表</button>
   </section>
 
+
+  <section>
+    <h2>沙箱与云手机</h2>
+    <div class="row">
+      <div><label for="sb_kind">类型</label>
+        <select id="sb_kind"><option value="workspace">工作区</option><option value="phone">云手机</option></select>
+      </div>
+      <div><label for="sb_chat">会话 ID（预览绑定它）</label><input id="sb_chat" placeholder="UUID" /></div>
+    </div>
+    <button onclick="launchSandbox()">开一个</button>
+    <button class="ghost" onclick="loadSandboxes()">刷新列表</button>
+    <pre id="sbOut">—</pre>
+  </section>
+
+  <section>
+    <h2>云盘</h2>
+    <div class="row">
+      <div><label for="drv_q">搜索</label><input id="drv_q" placeholder="文件名关键词" /></div>
+      <div><label for="drv_sort">排序</label>
+        <select id="drv_sort">
+          <option value="name">名称</option><option value="size">大小</option>
+          <option value="updated">更新时间</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="loadDrive()">查询</button>
+    <pre id="drvOut">—</pre>
+  </section>
   <section>
     <h2>分享</h2>
     <button class="ghost" onclick="loadShares()">刷新我的分享</button>
@@ -266,7 +319,63 @@ async function loadShares() {
   try { show('shareOut', await api('/api/v1/share/')); } catch (e) { fail('shareOut', e); }
 }
 
+
+async function saveCf() {
+  try {
+    const body = {
+      token: el('cf_token').value.trim(),
+      account_id: el('cf_account').value.trim(),
+      zone_id: el('cf_zone').value.trim(),
+      tunnel_id: el('cf_tunnel').value.trim(),
+      base_domain: el('cf_domain').value.trim(),
+    };
+    const data = await api('/api/v1/sandbox/settings/cloudflare', { method: 'PUT', body: JSON.stringify(body) });
+    el('cf_token').value = '';
+    show('cfOut', data);
+  } catch (e) { fail('cfOut', e); }
+}
+
+async function loadCf() {
+  try {
+    const data = await api('/api/v1/sandbox/settings/cloudflare');
+    el('cf_account').value = data.account_id || '';
+    el('cf_zone').value = data.zone_id || '';
+    el('cf_tunnel').value = data.tunnel_id || '';
+    el('cf_domain').value = data.base_domain || '';
+    el('cfOut').textContent = data.configured ? '已配置：' + (data.token_masked || '') : '尚未配置';
+  } catch (e) { fail('cfOut', e); }
+}
+
+async function testCf() {
+  try { show('cfOut', await api('/api/v1/sandbox/settings/cloudflare/test', { method: 'POST' })); }
+  catch (e) { fail('cfOut', e); }
+}
+
+async function launchSandbox() {
+  try {
+    const body = { kind: el('sb_kind').value, conversation_id: el('sb_chat').value.trim() || 'default', new: true };
+    show('sbOut', await api('/api/v1/sandbox/', { method: 'POST', body: JSON.stringify(body) }));
+  } catch (e) { fail('sbOut', e); }
+}
+
+async function loadSandboxes() {
+  try { show('sbOut', await api('/api/v1/sandbox/')); } catch (e) { fail('sbOut', e); }
+}
+
+async function loadWorkspace() {
+  try { show('wsOut', await api('/api/v1/mcp/admin/guidance')); } catch (e) { fail('wsOut', e); }
+}
+
+async function loadDrive() {
+  try {
+    const q = encodeURIComponent(el('drv_q').value.trim());
+    const sort = el('drv_sort').value;
+    show('drvOut', await api('/api/v1/drive/?q=' + q + '&sort=' + sort));
+  } catch (e) { fail('drvOut', e); }
+}
+
 el('token').value = token();
+loadCf();
 loadClock();
 loadPolicy();
 loadMcp();
