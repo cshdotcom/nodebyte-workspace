@@ -812,6 +812,14 @@ from nodebyte.routers import mcp_admin
 
 app.include_router(mcp_admin.router, prefix='/api/v1/mcp/admin', tags=['mcp-admin'])
 
+from nodebyte.routers import oauth_server
+
+app.include_router(oauth_server.router, prefix='/api/v1/oauth', tags=['oauth'])
+
+from nodebyte.routers import share
+
+app.include_router(share.router, prefix='/api/v1/share', tags=['share'])
+
 from nodebyte.env import UVICORN_WORKERS, REDIS_URL
 from nodebyte.routers import tether
 

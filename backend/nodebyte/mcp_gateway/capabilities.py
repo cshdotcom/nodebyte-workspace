@@ -17,18 +17,20 @@ class CapabilityDenied(PermissionError):
         self.kind = kind
 
 
-KINDS = ('connector', 'mcp_server', 'skill')
+KINDS = ('connector', 'mcp_server', 'skill', 'oauth_client')
 
 _KIND_FIELDS = {
     'connector': ('allow_user_connectors', 'max_connectors_per_user'),
     'mcp_server': ('allow_user_mcp_servers', 'max_mcp_servers_per_user'),
     'skill': ('allow_user_skills', 'max_skills_per_user'),
+    'oauth_client': ('allow_user_oauth_clients', 'max_oauth_clients_per_user'),
 }
 
 _BOOL_FIELDS = (
     'allow_user_connectors',
     'allow_user_mcp_servers',
     'allow_user_skills',
+    'allow_user_oauth_clients',
     'allow_user_publish',
     'allow_public_sharing',
 )
@@ -37,6 +39,7 @@ _NUM_FIELDS = (
     'max_connectors_per_user',
     'max_mcp_servers_per_user',
     'max_skills_per_user',
+    'max_oauth_clients_per_user',
 )
 
 
@@ -52,6 +55,8 @@ class Capabilities:
     max_connectors_per_user: int = 10
     max_mcp_servers_per_user: int = 5
     max_skills_per_user: int = 20
+    allow_user_oauth_clients: bool = True
+    max_oauth_clients_per_user: int = 5
 
     def __post_init__(self) -> None:
         for name in _NUM_FIELDS:
