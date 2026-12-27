@@ -48,6 +48,8 @@ from nodebyte.sandbox.publish_policy import (
     addresses,
     assert_container_size,
     assert_hostname_in_base,
+    assert_preview_slot,
+    assert_sandbox_slot,
     assert_slug_allowed,
     resolve_for_user,
     validate_override,
@@ -74,7 +76,8 @@ class StopForm(BaseModel):
 class PublishForm(BaseModel):
     port: int = 3000
     slug: str = ''
-    purpose: str = 'publish'  # publish → chat-…，preview → profile-…
+    purpose: str = 'publish'  # publish → chat-…，preview → chat-preview-<会话UUID>
+    chat_id: str = ''  # 预览时必填：域名默认绑定会话
 
 
 def _policy() -> Policy:
@@ -140,6 +143,18 @@ async def launch(
             # 复用：同对话同类型只应有一个沙箱，否则卷会打架
             await SandboxesTable.touch(db, existing.id)
             return existing.model_dump()
+
+    # 同时可用沙箱数由管理员按用户/分组下发
+    quota = await _quota_for(db, user)
+    active = [
+        item
+        for item in await SandboxesTable.list_for(db, user.id)
+        if item.state in ('running', 'creating', 'idle')
+    ]
+    try:
+        assert_sandbox_slot(len(active), quota)
+    except PublishDenied as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
     request = LaunchRequest(
         owner_id=user.id,
@@ -283,7 +298,11 @@ async def publish(
     if not CF_TUNNEL_ID:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='未配置 CF_TUNNEL_ID')
 
-    from nodebyte.sandbox.naming import DomainError, build_hostname
+    from nodebyte.sandbox.naming import (
+        DomainError,
+        build_hostname,
+        build_preview_hostname,
+    )
 
     quota = await _quota_for(db, user)
     base_domain = quota.base_domain or BASE_DOMAIN
@@ -293,20 +312,42 @@ async def publish(
 
     # 只有"新开一个域名"才占站点名额；换端口/换用途不算新增
     adding_site = sandbox.hostname is None
+    owned = await SandboxesTable.list_for(db, sandbox.owner_id)
+    used_previews = len(
+        [item for item in owned if (item.hostname or '').startswith('chat-preview-')]
+    )
     traffic = await SandboxTrafficsTable.get(db, sandbox.owner_id)
-    state = TrafficState(uploaded=traffic.uploaded, downloaded=traffic.downloaded, sites=used_sites, quota=quota)
+    state = TrafficState(
+        uploaded=traffic.uploaded,
+        downloaded=traffic.downloaded,
+        sites=used_sites,
+        sandboxes=len([item for item in owned if item.state in ('running', 'creating', 'idle')]),
+        previews=used_previews,
+        quota=quota,
+    )
     try:
         core = assert_slug_allowed(form.slug or sandbox.container_name, quota)
         state.check_all(adding_site=adding_site)
+        if adding_site and form.purpose == 'preview':
+            assert_preview_slot(used_previews, quota)
         if sandbox.meta and sandbox.meta.get('mem_mb'):
             assert_container_size(float(sandbox.meta['mem_mb']) / 1024 * 4, quota)
-        hostname = build_hostname(
-            core,
-            base_domain,
-            blocked=quota.blocklist,
-            max_length=quota.max_site_slug_length,
-            purpose=form.purpose,
-        ).fqdn
+        if form.purpose == 'preview' and not form.slug:
+            # 预览默认绑定会话：同一会话固定同一个域名
+            if not form.chat_id:
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST, detail='预览需要 chat_id（会话标识）'
+                )
+            hostname = build_preview_hostname(form.chat_id, base_domain).fqdn
+            core = form.chat_id
+        else:
+            hostname = build_hostname(
+                core,
+                base_domain,
+                blocked=quota.blocklist,
+                max_length=quota.max_site_slug_length,
+                purpose=form.purpose,
+            ).fqdn
         # 最后一道闸：任何主机名都必须落在基础域名之下
         assert_hostname_in_base(hostname, base_domain)
     except DomainError as exc:
@@ -333,7 +374,7 @@ async def publish(
         'hostname': hostname,
         'purpose': form.purpose,
         'url': f'https://{hostname}',
-        'urls': addresses(base_domain, core, quota.max_site_slug_length),
+        'urls': addresses(base_domain, core, quota.max_site_slug_length, form.chat_id),
         'sites_remaining': max(0, quota.max_sites - used_sites - (1 if adding_site else 0))
         if quota.max_sites
         else -1,
@@ -465,9 +506,14 @@ async def my_usage(
 
     quota = await _quota(db)
     traffic = await SandboxTrafficsTable.get(db, user.id)
-    sites = len([item for item in await SandboxesTable.list_for(db, user.id) if item.hostname])
+    owned = await SandboxesTable.list_for(db, user.id)
     return TrafficState(
-        uploaded=traffic.uploaded, downloaded=traffic.downloaded, sites=sites, quota=quota
+        uploaded=traffic.uploaded,
+        downloaded=traffic.downloaded,
+        sites=len([item for item in owned if item.hostname]),
+        sandboxes=len([item for item in owned if item.state in ('running', 'creating', 'idle')]),
+        previews=len([item for item in owned if (item.hostname or '').startswith('chat-preview-')]),
+        quota=quota,
     ).as_dict()
 
 
@@ -498,6 +544,7 @@ async def record_usage(
 @router.get('/{sandbox_id}/addresses')
 async def sandbox_addresses(
     sandbox_id: str,
+    chat_id: str = '',
     user: UserModel = Depends(get_verified_user),
     db: AsyncSession = Depends(get_async_session),
 ):
@@ -522,15 +569,21 @@ async def sandbox_addresses(
         slug = sandbox.container_name
 
     traffic = await SandboxTrafficsTable.get(db, sandbox.owner_id)
-    sites = len([item for item in await SandboxesTable.list_for(db, sandbox.owner_id) if item.hostname])
+    owned = await SandboxesTable.list_for(db, sandbox.owner_id)
+    sites = len([item for item in owned if item.hostname])
     return {
         'sandbox_id': sandbox.id,
         'state': sandbox.state,
         'hostname': sandbox.hostname,
         'base_domain': base_domain,
-        'urls': addresses(base_domain, slug, quota.max_site_slug_length),
+        'urls': addresses(base_domain, slug, quota.max_site_slug_length, chat_id),
         'usage': TrafficState(
-            uploaded=traffic.uploaded, downloaded=traffic.downloaded, sites=sites, quota=quota
+            uploaded=traffic.uploaded,
+            downloaded=traffic.downloaded,
+            sites=sites,
+            sandboxes=len([item for item in owned if item.state in ('running', 'creating', 'idle')]),
+            previews=len([item for item in owned if (item.hostname or '').startswith('chat-preview-')]),
+            quota=quota,
         ).as_dict(),
         'note': 'urls 中的地址未发布时不可访问，发布后才生效',
     }

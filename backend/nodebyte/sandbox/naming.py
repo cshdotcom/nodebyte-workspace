@@ -191,3 +191,34 @@ def validate_blocklist(entries: Iterable[str]) -> list[str]:
             raise DomainError(f'排除词不合法: {entry}')
         cleaned.append(core)
     return sorted(set(cleaned))
+
+
+# -- 预览：默认绑定会话 UUID ------------------------------------------------
+
+_UUID_HEX = set('0123456789abcdef')
+
+
+def normalize_uuid(value: str) -> str:
+    """把会话 UUID 规整成 32 位小写十六进制。
+
+    UUID 带横杠是 36 字符，加上 ``chat-preview-`` 前缀会顶到 49，
+    虽然还没超 63，但为了不留余量、也为了看起来一致，统一压成 32 位。
+    """
+
+    raw = (value or '').strip().lower().replace('-', '')
+    if len(raw) != 32 or any(char not in _UUID_HEX for char in raw):
+        raise DomainError('会话标识不是合法 UUID')
+    return raw
+
+
+def build_preview_hostname(chat_id: str, base_domain: str) -> Hostname:
+    """预览域名默认就是 ``chat-preview-<会话UUID>.<基础域名>``。
+
+    这样同一会话永远拿到同一个地址，刷新、重连、分享都不会变。
+    """
+
+    label = f'{PURPOSES["preview"]}{normalize_uuid(chat_id)}'
+    base = (base_domain or '').strip().lower().strip('.')
+    if not base:
+        raise DomainError('未配置基础域名（BASE_DOMAIN）')
+    return Hostname(label=label, base_domain=base)

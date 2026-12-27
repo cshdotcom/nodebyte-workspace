@@ -91,6 +91,10 @@ def effective_blocklist(
 class PublishQuota:
     """一个用户能用多少发布能力。``0`` 统一表示"不限"。"""
 
+    # 同时可用的沙箱数量（不含已停止/已删除）
+    max_sandboxes: int = 2
+    # 最多几个会话能开预览域名
+    max_previews: int = 2
     max_sites: int = 3
     max_upload_bytes_per_day: int = 2 * 1024**3
     max_download_bytes_per_day: int = 10 * 1024**3
@@ -103,6 +107,8 @@ class PublishQuota:
 
     def __post_init__(self) -> None:
         for name in (
+            'max_sandboxes',
+            'max_previews',
             'max_sites',
             'max_upload_bytes_per_day',
             'max_download_bytes_per_day',
@@ -124,6 +130,8 @@ class PublishQuota:
 
     def as_dict(self) -> dict:
         return {
+            'max_sandboxes': self.max_sandboxes,
+            'max_previews': self.max_previews,
             'max_sites': self.max_sites,
             'max_upload_bytes_per_day': self.max_upload_bytes_per_day,
             'max_download_bytes_per_day': self.max_download_bytes_per_day,
@@ -143,6 +151,8 @@ class PublishQuota:
             return cls()
         kwargs: dict = {}
         for name in (
+            'max_sandboxes',
+            'max_previews',
             'max_sites',
             'max_upload_bytes_per_day',
             'max_download_bytes_per_day',
@@ -167,6 +177,25 @@ class PublishQuota:
                 raise PublishDenied('invalid_policy', 'sensitive_words 必须是字符串数组')
             kwargs['sensitive_words'] = tuple(words)
         return cls(**kwargs)
+
+
+def assert_sandbox_slot(active: int, quota: PublishQuota) -> None:
+    """开新沙箱前的闸门：按"同时运行的沙箱数"算。"""
+
+    if quota.max_sandboxes and active >= quota.max_sandboxes:
+        raise PublishDenied(
+            'sandboxes_exhausted',
+            f'同时可用的沙箱已达上限（{quota.max_sandboxes} 个），请先停掉不用的',
+        )
+
+
+def assert_preview_slot(used: int, quota: PublishQuota) -> None:
+    """开预览域名前的闸门：按"已有预览的会话数"算。"""
+
+    if quota.max_previews and used >= quota.max_previews:
+        raise PublishDenied(
+            'previews_exhausted', f'预览数量已达上限（{quota.max_previews} 个）'
+        )
 
 
 def assert_site_slot(used_sites: int, quota: PublishQuota) -> None:
@@ -215,6 +244,8 @@ class TrafficState:
     uploaded: int = 0
     downloaded: int = 0
     sites: int = 0
+    sandboxes: int = 0
+    previews: int = 0
     quota: PublishQuota = field(default_factory=PublishQuota)
 
     def as_dict(self) -> dict:
@@ -223,6 +254,10 @@ class TrafficState:
             'uploaded': self.uploaded,
             'downloaded': self.downloaded,
             'sites': self.sites,
+            'sandboxes': self.sandboxes,
+            'previews': self.previews,
+            'sandboxes_remaining': remaining(self.sandboxes, quota.max_sandboxes),
+            'previews_remaining': remaining(self.previews, quota.max_previews),
             'upload_remaining': remaining(self.uploaded, quota.max_upload_bytes_per_day),
             'download_remaining': remaining(self.downloaded, quota.max_download_bytes_per_day),
             'sites_remaining': remaining(self.sites, quota.max_sites),
@@ -286,6 +321,8 @@ def assert_hostname_in_base(hostname: str, base_domain: str) -> str:
 # -- 分组与个人策略合并 ----------------------------------------------------
 
 _NUMERIC_FIELDS = (
+    'max_sandboxes',
+    'max_previews',
     'max_sites',
     'max_upload_bytes_per_day',
     'max_download_bytes_per_day',
@@ -351,6 +388,8 @@ def merge_quotas(base: PublishQuota, overrides: list[dict]) -> PublishQuota:
                 words.add(normalized)
 
     return PublishQuota(
+        max_sandboxes=values['max_sandboxes'],
+        max_previews=values['max_previews'],
         max_sites=values['max_sites'],
         max_upload_bytes_per_day=values['max_upload_bytes_per_day'],
         max_download_bytes_per_day=values['max_download_bytes_per_day'],
@@ -380,12 +419,23 @@ def resolve_for_user(
     return merge_quotas(base, layers)
 
 
-def addresses(base_domain: str, slug: str, max_length: int = 32) -> dict[str, str]:
-    """给同一份内容算出三种地址，供 AI 与前端直接引用。"""
+def addresses(
+    base_domain: str, slug: str, max_length: int = 32, chat_id: str = ''
+) -> dict[str, str]:
+    """给同一份内容算出三种地址。
 
+    预览地址优先绑定会话 UUID：同一会话永远同一个域名，刷新与分享都不变。
+    """
+
+    from nodebyte.sandbox.naming import build_preview_hostname
+
+    if chat_id:
+        preview = build_preview_hostname(chat_id, base_domain).fqdn
+    else:
+        preview = build_hostname_parts(slug, base_domain, 'preview', max_length)
     return {
         'publish_url': f'https://{build_hostname_parts(slug, base_domain, "publish", max_length)}',
-        'preview_url': f'https://{build_hostname_parts(slug, base_domain, "preview", max_length)}',
+        'preview_url': f'https://{preview}',
         'profile_url': f'https://{build_hostname_parts(slug, base_domain, "profile", max_length)}',
     }
 

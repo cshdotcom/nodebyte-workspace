@@ -20,6 +20,7 @@ from nodebyte.mcp_gateway.spool import list_spooled
 from nodebyte.models.groups import Groups
 from nodebyte.models.sandbox_usage import SandboxSettingsTable
 from nodebyte.models.users import UserModel
+from nodebyte.workspace.hints import classify, manifest, prompt_block
 from nodebyte.utils.auth import get_admin_user, get_verified_user
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -164,3 +165,38 @@ async def workspace_files(
     policy, _pg, _pu, _caps, _cg, _cu = await _load(db)
     items = list_spooled(workspace_root() / user.id, policy)
     return {'root': policy.workspace_dir, 'total': len(items), 'items': items[:limit]}
+
+
+# -- 文件可读性 ------------------------------------------------------------
+
+
+@router.get('/guidance')
+async def file_guidance(
+    path: list[str] = Query(default=[]),
+    user: UserModel = Depends(get_verified_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """单文件或多文件"怎么读"。不给 path 时返回工作区全部文件的清单。"""
+
+    policy, _pg, _pu, _caps, _cg, _cu = await _load(db)
+    if path:
+        return {'items': [{'path': item, **classify(item).as_dict()} for item in path]}
+
+    items = list_spooled(workspace_root() / user.id, policy)
+    paths = [item['path'] for item in items]
+    sizes = {item['path']: item['size'] for item in items}
+    data = manifest(paths, sizes)
+    data['root'] = policy.workspace_dir
+    return data
+
+
+@router.get('/guidance/prompt')
+async def guidance_prompt(
+    user: UserModel = Depends(get_verified_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """只返回可直接拼进系统提示的一段文字；没有需要拦截的文件时为空串。"""
+
+    policy, _pg, _pu, _caps, _cg, _cu = await _load(db)
+    items = list_spooled(workspace_root() / user.id, policy)
+    return {'prompt_block': prompt_block(items)}

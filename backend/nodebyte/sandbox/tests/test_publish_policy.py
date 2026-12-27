@@ -5,6 +5,9 @@ import unittest
 from nodebyte.sandbox import naming
 from nodebyte.sandbox.publish_policy import (
     DEFAULT_SENSITIVE,
+    addresses,
+    merge_quotas,
+    validate_override,
     PublishDenied,
     PublishQuota,
     TrafficState,
@@ -118,3 +121,80 @@ class QuotaTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SandboxAndPreviewLimitTest(unittest.TestCase):
+    def test_沙箱数量上限(self):
+        from nodebyte.sandbox.publish_policy import assert_sandbox_slot
+
+        quota = PublishQuota(max_sandboxes=2)
+        assert_sandbox_slot(1, quota)
+        with self.assertRaises(PublishDenied) as ctx:
+            assert_sandbox_slot(2, quota)
+        self.assertEqual(ctx.exception.reason, 'sandboxes_exhausted')
+
+    def test_预览数量上限(self):
+        from nodebyte.sandbox.publish_policy import assert_preview_slot
+
+        quota = PublishQuota(max_previews=1)
+        assert_preview_slot(0, quota)
+        with self.assertRaises(PublishDenied) as ctx:
+            assert_preview_slot(1, quota)
+        self.assertEqual(ctx.exception.reason, 'previews_exhausted')
+
+    def test_零表示不限(self):
+        from nodebyte.sandbox.publish_policy import assert_preview_slot, assert_sandbox_slot
+
+        quota = PublishQuota(max_sandboxes=0, max_previews=0)
+        assert_sandbox_slot(99, quota)
+        assert_preview_slot(99, quota)
+
+    def test_分组可收紧沙箱数(self):
+        base = PublishQuota(max_sandboxes=4, max_previews=4)
+        merged = merge_quotas(base, [{'max_sandboxes': 1}, {'max_previews': 2}])
+        self.assertEqual(merged.max_sandboxes, 1)
+        self.assertEqual(merged.max_previews, 2)
+
+    def test_覆盖不能放宽沙箱数(self):
+        with self.assertRaises(PublishDenied):
+            validate_override(PublishQuota(max_sandboxes=2), {'max_sandboxes': 5})
+
+    def test_用量汇总带沙箱与预览(self):
+        state = TrafficState(sites=1, sandboxes=2, previews=1, quota=PublishQuota(max_sandboxes=3, max_previews=2))
+        data = state.as_dict()
+        self.assertEqual(data['sandboxes_remaining'], 1)
+        self.assertEqual(data['previews_remaining'], 1)
+
+
+class PreviewHostnameTest(unittest.TestCase):
+    def test_预览默认绑定会话UUID(self):
+        from nodebyte.sandbox.naming import build_preview_hostname
+
+        host = build_preview_hostname('3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', 'nodebyte.cn')
+        self.assertEqual(
+            host.fqdn, 'chat-preview-3f2b1c4d5e6f4a7b8c9d0e1f2a3b4c5d.nodebyte.cn'
+        )
+        self.assertLessEqual(len(host.label), 63)
+
+    def test_同一会话地址稳定(self):
+        from nodebyte.sandbox.naming import build_preview_hostname
+
+        a = build_preview_hostname('3f2b1c4d5e6f4a7b8c9d0e1f2a3b4c5d', 'nodebyte.cn')
+        b = build_preview_hostname('3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', 'nodebyte.cn')
+        self.assertEqual(a.fqdn, b.fqdn)
+
+    def test_非UUID被拒(self):
+        from nodebyte.sandbox.naming import build_preview_hostname
+
+        with self.assertRaises(Exception):
+            build_preview_hostname('not-a-uuid', 'nodebyte.cn')
+
+    def test_地址函数优先用会话(self):
+        urls = addresses(
+            'nodebyte.cn', 'demo', chat_id='3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
+        )
+        self.assertEqual(
+            urls['preview_url'],
+            'https://chat-preview-3f2b1c4d5e6f4a7b8c9d0e1f2a3b4c5d.nodebyte.cn',
+        )
+        self.assertEqual(urls['publish_url'], 'https://chat-demo.nodebyte.cn')
