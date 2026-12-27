@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NodeByte 管理控制台</title>
+<style>
+  :root { color-scheme: light dark; --line: #d8d8dd; --muted: #6b6b73; --accent: #2f6fed; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  header { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0; }
+  main { padding: 20px; max-width: 980px; }
+  section { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 18px; }
+  section h2 { font-size: 14px; margin: 0 0 12px; }
+  label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 12px; }
+  input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: transparent; }
+  textarea { min-height: 90px; font-family: ui-monospace, monospace; font-size: 12px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 200px; }
+  button { margin-top: 12px; padding: 8px 14px; border: 1px solid var(--accent); color: #fff; background: var(--accent); border-radius: 8px; font: inherit; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); }
+  pre { background: rgba(127,127,127,.12); padding: 10px; border-radius: 8px; overflow: auto; font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NodeByte 管理控制台</h1>
+  <span class="muted">所有改动即时生效，写入服务端配置表</span>
+</header>
+<main>
+  <section>
+    <h2>访问令牌</h2>
+    <label for="token">管理员 access token（只保存在本机浏览器）</label>
+    <input id="token" type="password" placeholder="粘贴你的令牌" autocomplete="off" />
+    <div class="hint">令牌存在 localStorage，仅用于本页请求头；清空即退出。</div>
+    <button class="ghost" onclick="saveToken()">保存</button>
+  </section>
+
+  <section>
+    <h2>时间</h2>
+    <div class="row">
+      <div>
+        <label for="tz">时区</label>
+        <input id="tz" placeholder="Asia/Shanghai" />
+      </div>
+      <div>
+        <label for="fmt">显示格式</label>
+        <select id="fmt">
+          <option value="full">完整（含星期）</option>
+          <option value="iso">ISO</option>
+          <option value="short">简短</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="saveClock()">保存</button>
+    <pre id="clockOut">—</pre>
+  </section>
+
+  <section>
+    <h2>发布策略</h2>
+    <div class="row">
+      <div><label for="q_sandboxes">每个用户沙箱数上限（0=不限）</label><input id="q_sandboxes" type="number" min="0" /></div>
+      <div><label for="q_previews">可预览会话数上限</label><input id="q_previews" type="number" min="0" /></div>
+      <div><label for="q_sites">发布站点数上限</label><input id="q_sites" type="number" min="0" /></div>
+    </div>
+    <div class="row">
+      <div><label for="q_up">每日上传字节</label><input id="q_up" type="number" min="0" /></div>
+      <div><label for="q_down">每日下载字节</label><input id="q_down" type="number" min="0" /></div>
+      <div><label for="q_container">容器体积上限 MB</label><input id="q_container" type="number" min="0" /></div>
+    </div>
+    <label for="base_domain">发布基础域名（Cloudflare 调用只在这个域下）</label>
+    <input id="base_domain" placeholder="nodebyte.cn" />
+    <label for="words">追加敏感词（逗号分隔，默认词始终生效）</label>
+    <textarea id="words" placeholder="mybrand, test"></textarea>
+    <label for="groups">分组覆盖（JSON，只能收紧）</label>
+    <textarea id="groups" placeholder='{"group-id": {"max_sites": 1}}'></textarea>
+    <button onclick="savePolicy()">保存</button>
+    <pre id="policyOut">—</pre>
+  </section>
+
+  <section>
+    <h2>MCP 与用户权限</h2>
+    <div class="row">
+      <div><label for="inline_bytes">内联预算（字节）</label><input id="inline_bytes" type="number" min="0" /></div>
+      <div><label for="retention">落盘保留天数（0=永久）</label><input id="retention" type="number" min="0" /></div>
+      <div><label for="max_file">单文件上限 MB</label><input id="max_file" type="number" min="1" /></div>
+    </div>
+    <div class="row">
+      <div><label>允许用户自建连接器</label><select id="cap_connector"><option value="true">允许</option><option value="false">禁止</option></select></div>
+      <div><label>允许自建 MCP 服务器</label><select id="cap_mcp"><option value="true">允许</option><option value="false">禁止</option></select></div>
+      <div><label>允许自建技能</label><select id="cap_skill"><option value="true">允许</option><option value="false">禁止</option></select></div>
+      <div><label>允许自建 OAuth 应用</label><select id="cap_oauth"><option value="true">允许</option><option value="false">禁止</option></select></div>
+    </div>
+    <button onclick="saveMcp()">保存</button>
+    <pre id="mcpOut">—</pre>
+  </section>
+
+  <section>
+    <h2>OAuth 应用</h2>
+    <div class="row">
+      <div><label for="c_name">应用名</label><input id="c_name" placeholder="my app" /></div>
+      <div><label for="c_redirect">回调地址</label><input id="c_redirect" placeholder="https://app.example.com/cb" /></div>
+    </div>
+    <button onclick="createClient()">创建（公共客户端，走 PKCE）</button>
+    <pre id="clientOut">—</pre>
+    <button class="ghost" onclick="loadClients()">刷新列表</button>
+  </section>
+
+  <section>
+    <h2>分享</h2>
+    <button class="ghost" onclick="loadShares()">刷新我的分享</button>
+    <pre id="shareOut">—</pre>
+  </section>
+</main>
+<script>
+const TOKEN_KEY = 'nodebyte.admin.token';
+const el = (id) => document.getElementById(id);
+const token = () => localStorage.getItem(TOKEN_KEY) || '';
+
+function saveToken() {
+  localStorage.setItem(TOKEN_KEY, el('token').value.trim());
+  el('clockOut').textContent = '令牌已保存到本机';
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token() ? { Authorization: 'Bearer ' + token() } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const text = await response.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!response.ok) throw new Error(response.status + ' ' + (data.detail || data.error_description || text));
+  return data;
+}
+
+function show(id, data) { el(id).textContent = JSON.stringify(data, null, 2); }
+function fail(id, error) { el(id).textContent = '失败：' + error.message; }
+
+async function saveClock() {
+  try {
+    const body = { timezone: el('tz').value.trim() || 'Asia/Shanghai', format: el('fmt').value };
+    show('clockOut', await api('/api/v1/time/settings', { method: 'PUT', body: JSON.stringify(body) }));
+  } catch (e) { fail('clockOut', e); }
+}
+
+async function loadClock() {
+  try {
+    const data = await api('/api/v1/time/settings');
+    el('tz').value = data.timezone || 'Asia/Shanghai';
+    el('fmt').value = data.format || 'full';
+    show('clockOut', await api('/api/v1/time/'));
+  } catch (e) { fail('clockOut', e); }
+}
+
+function parseJson(text, fallback) {
+  const raw = (text || '').trim();
+  if (!raw) return fallback;
+  return JSON.parse(raw);
+}
+
+async function savePolicy() {
+  try {
+    const body = {
+      default: {
+        max_sandboxes: Number(el('q_sandboxes').value || 0),
+        max_previews: Number(el('q_previews').value || 0),
+        max_sites: Number(el('q_sites').value || 0),
+        max_upload_bytes_per_day: Number(el('q_up').value || 0),
+        max_download_bytes_per_day: Number(el('q_down').value || 0),
+        max_container_mb: Number(el('q_container').value || 0),
+        base_domain: el('base_domain').value.trim(),
+        sensitive_words: el('words').value.split(',').map(s => s.trim()).filter(Boolean),
+      },
+      groups: parseJson(el('groups').value, {}),
+      users: {},
+    };
+    show('policyOut', await api('/api/v1/sandbox/settings', { method: 'PUT', body: JSON.stringify(body) }));
+  } catch (e) { fail('policyOut', e); }
+}
+
+async function loadPolicy() {
+  try {
+    const data = await api('/api/v1/sandbox/settings');
+    const d = data.default || {};
+    el('q_sandboxes').value = d.max_sandboxes ?? 2;
+    el('q_previews').value = d.max_previews ?? 2;
+    el('q_sites').value = d.max_sites ?? 3;
+    el('q_up').value = d.max_upload_bytes_per_day ?? 0;
+    el('q_down').value = d.max_download_bytes_per_day ?? 0;
+    el('q_container').value = d.max_container_mb ?? 2048;
+    el('base_domain').value = d.base_domain || '';
+    el('words').value = (d.sensitive_words || []).join(', ');
+    el('groups').value = JSON.stringify(data.groups || {}, null, 2);
+    show('policyOut', data);
+  } catch (e) { fail('policyOut', e); }
+}
+
+async function saveMcp() {
+  try {
+    const body = {
+      policy: {
+        default: {
+          max_inline_bytes: Number(el('inline_bytes').value || 16384),
+          retention_days: Number(el('retention').value || 14),
+          max_file_mb: Number(el('max_file').value || 256),
+        },
+        groups: {}, users: {},
+      },
+      capabilities: {
+        default: {
+          allow_user_connectors: el('cap_connector').value === 'true',
+          allow_user_mcp_servers: el('cap_mcp').value === 'true',
+          allow_user_skills: el('cap_skill').value === 'true',
+          allow_user_oauth_clients: el('cap_oauth').value === 'true',
+        },
+        groups: {}, users: {},
+      },
+    };
+    show('mcpOut', await api('/api/v1/mcp/admin/settings', { method: 'PUT', body: JSON.stringify(body) }));
+  } catch (e) { fail('mcpOut', e); }
+}
+
+async function loadMcp() {
+  try {
+    const data = await api('/api/v1/mcp/admin/settings');
+    const p = data.policy.default || {};
+    const c = data.capabilities.default || {};
+    el('inline_bytes').value = p.max_inline_bytes ?? 16384;
+    el('retention').value = p.retention_days ?? 14;
+    el('max_file').value = p.max_file_mb ?? 256;
+    const set = (id, value) => { el(id).value = value ? 'true' : 'false'; };
+    set('cap_connector', c.allow_user_connectors);
+    set('cap_mcp', c.allow_user_mcp_servers);
+    set('cap_skill', c.allow_user_skills);
+    set('cap_oauth', c.allow_user_oauth_clients);
+    show('mcpOut', data);
+  } catch (e) { fail('mcpOut', e); }
+}
+
+async function createClient() {
+  try {
+    const body = {
+      name: el('c_name').value.trim(),
+      redirect_uris: [el('c_redirect').value.trim()],
+      scopes: ['openid', 'profile'],
+      public: true,
+    };
+    const data = await api('/api/v1/oauth/me/clients', { method: 'POST', body: JSON.stringify(body) });
+    show('clientOut', data);
+  } catch (e) { fail('clientOut', e); }
+}
+
+async function loadClients() {
+  try { show('clientOut', await api('/api/v1/oauth/clients')); } catch (e) { fail('clientOut', e); }
+}
+
+async function loadShares() {
+  try { show('shareOut', await api('/api/v1/share/')); } catch (e) { fail('shareOut', e); }
+}
+
+el('token').value = token();
+loadClock();
+loadPolicy();
+loadMcp();
+</script>
+</body>
+</html>
