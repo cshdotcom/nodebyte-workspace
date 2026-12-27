@@ -7,7 +7,7 @@ from nodebyte.models.sandbox_usage import SandboxSettingsTable
 from nodebyte.runtime.clock import ClockError, TimeSettings, describe
 from nodebyte.utils.auth import get_admin_user, get_verified_user
 from nodebyte.utils.session import get_async_session
-from open_webui.models.users import UserModel
+from nodebyte.models.users import UserModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter()
