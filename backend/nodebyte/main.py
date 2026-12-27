@@ -792,6 +792,10 @@ from nodebyte.routers import computer_use
 
 app.include_router(computer_use.router, prefix='/api/v1/computer', tags=['computer_use'])
 
+from nodebyte.routers import external_kb
+
+app.include_router(external_kb.router, prefix='/api/v1/external-kb', tags=['external_kb'])
+
 from nodebyte.env import UVICORN_WORKERS, REDIS_URL
 from nodebyte.routers import tether
 

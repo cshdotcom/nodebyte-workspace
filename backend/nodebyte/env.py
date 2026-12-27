@@ -986,6 +986,20 @@ WEBUI_FAVICON_URL = '/static/favicon.png'
 WEBUI_BUILD_HASH = os.getenv('WEBUI_BUILD_HASH', 'dev-build')
 TRUSTED_SIGNATURE_KEY = os.getenv('TRUSTED_SIGNATURE_KEY', '')
 
+# 外部知识库（可绑定 Trilium 等外部系统的一段子树作为知识库）
+# 与原生知识库并列存在，原生上传式知识库不受影响。
+EXTERNAL_KB_ENABLED = os.getenv('EXTERNAL_KB_ENABLED', 'False').lower() == 'true'
+EXTERNAL_KB_DEFAULT_PROVIDER = os.getenv('EXTERNAL_KB_DEFAULT_PROVIDER', 'trilium')
+# 凭据不落库：JSON，形如 {"home": {"endpoint": "http://...", "token": "..."}}
+EXTERNAL_KB_CREDENTIALS = os.getenv('EXTERNAL_KB_CREDENTIALS', '')
+# 单个知识库一次最多抓多少节点，防止误绑整库把内存打满
+EXTERNAL_KB_MAX_ITEMS = int(os.getenv('EXTERNAL_KB_MAX_ITEMS', '500'))
+
+# Trilium 单实例默认配置（EXTERNAL_KB_CREDENTIALS 未提供时的兜底）
+TRILIUM_BASE_URL = os.getenv('TRILIUM_BASE_URL', '').rstrip('/')
+TRILIUM_API_TOKEN = os.getenv('TRILIUM_API_TOKEN', '')
+TRILIUM_TIMEOUT = float(os.getenv('TRILIUM_TIMEOUT', '10'))
+
 # Feature flags
 
 SAFE_MODE = os.getenv('SAFE_MODE', 'False').lower() == 'true'
