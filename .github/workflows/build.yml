@@ -85,14 +85,34 @@ jobs:
           fi
           echo "品牌残留检查通过（加密目录按设计排除：域分隔标签须与 vendored 产物一致）"
 
-  image:
-    name: 容器镜像
+  images:
+    name: 镜像 ${{ matrix.name }}
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [frontend, backend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 主应用：Web + API + 沙箱编排器
+          - name: nodebyte-workspace
+            context: .
+            file: ./Dockerfile
+            build_args: |
+              NODE_MAX_OLD_SPACE=10240
+          # 云电脑基座：XFCE + Selkies，只走 WebSocket 单端口
+          - name: nodebyte-sandbox
+            context: ./deploy/images/workspace
+            file: ./deploy/images/workspace/Dockerfile
+            build_args: ''
+          # 云手机：redroid + 控制代理
+          - name: nodebyte-phone
+            context: ./deploy/images/phone
+            file: ./deploy/images/phone/Dockerfile
+            build_args: ''
     steps:
       - uses: actions/checkout@v4
 
@@ -107,16 +127,16 @@ jobs:
       - name: 构建并推送
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
-            ghcr.io/${{ github.repository }}:latest
-          # 与前端 job 保持一致：sourcemap 开启后容器内同样需要 10G 老生代
-          build-args: |
-            NODE_MAX_OLD_SPACE=10240
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest
+          build-args: ${{ matrix.build_args }}
+          # 每个镜像单独一份缓存，避免互相挤掉
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   release:
     name: 发布
@@ -154,6 +174,10 @@ jobs:
               "build": os.environ["RUN"],
               "commit": os.environ["SHA"],
               "image": f"ghcr.io/{os.environ['REPO']}:{os.environ['TAG']}",
+              "images": {
+                  name: f"ghcr.io/{os.environ['REPO'].split('/')[0]}/{name}:{os.environ['TAG']}"
+                  for name in ("nodebyte-workspace", "nodebyte-sandbox", "nodebyte-phone")
+              },
               "published_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
           }
           os.makedirs("dist", exist_ok=True)
@@ -167,7 +191,10 @@ jobs:
           body: |
             NodeByte Workspace ${{ github.ref_name }}
 
-            - 镜像：`ghcr.io/${{ github.repository }}:${{ github.ref_name }}`
+            - 镜像（三个，均由本仓库构建）：
+              - 主应用：`ghcr.io/${{ github.repository }}:${{ github.ref_name }}`
+              - 云电脑基座：`ghcr.io/${{ github.repository_owner }}/nodebyte-sandbox:${{ github.ref_name }}`
+              - 云手机：`ghcr.io/${{ github.repository_owner }}/nodebyte-phone:${{ github.ref_name }}`
             - 前端产物：`nodebyte-frontend-${{ github.ref_name }}.zip`
             - 版本清单：`version.json`（供应用内 OTA 检查）
           files: |

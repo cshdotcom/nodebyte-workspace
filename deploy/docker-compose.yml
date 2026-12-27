@@ -1,0 +1,158 @@
+# NodeByte Workspace 服务端栈
+#
+# 这套 compose 起的是「服务端这一侧」的全部容器：
+#   db        PostgreSQL，存用户/会话/云盘/沙箱记录
+#   redis     可选的缓存与队列（多副本或高并发时建议开）
+#   workspace 主应用（Web + API + 沙箱编排器），必须能看到宿主 docker
+#   caddy     可选的反向代理（profile: proxy）
+#   cloudflared 可选的隧道（profile: tunnel），负责把发布/预览子域接出去
+#
+# 云电脑/云手机不在这里：它们由 workspace 通过 Docker Engine API 动态创建，
+# 属于「被编排的容器」，不是「编排栈的成员」。这样每台沙箱才能独立限资源、独立删卷。
+#
+# 用法：
+#   cp .env.example .env && vi .env
+#   docker compose up -d
+#   docker compose --profile proxy up -d       # 带 Caddy
+#   docker compose --profile tunnel up -d      # 带 Cloudflare 隧道
+
+name: nodebyte
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '20m'
+    max-file: '3'
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nodebyte}
+      POSTGRES_USER: ${POSTGRES_USER:-nodebyte}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?需要在 .env 里设置 POSTGRES_PASSWORD}
+      # 中文排序与大小写不敏感检索都依赖 locale，装库时就定下来
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-nodebyte} -d ${POSTGRES_DB:-nodebyte}']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [nodebyte]
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'allkeys-lru']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    networks: [nodebyte]
+    logging: *default-logging
+
+  workspace:
+    image: ${NODEBYTE_IMAGE:-ghcr.io/cshdotcom/nodebyte-workspace:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # ---- 基础 ----
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nodebyte}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nodebyte}
+      REDIS_URL: redis://redis:6379/0
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?需要在 .env 里设置 WEBUI_SECRET_KEY}
+      WEBUI_URL: ${WEBUI_URL:-http://localhost:8080}
+      BASE_DOMAIN: ${BASE_DOMAIN:-}
+      TZ: ${TZ:-Asia/Shanghai}
+      # ---- 注册与安全 ----
+      ENABLE_SIGNUP: ${ENABLE_SIGNUP:-false}
+      DEFAULT_USER_ROLE: ${DEFAULT_USER_ROLE:-pending}
+      # ---- 沙箱（云电脑/云手机）----
+      SANDBOX_ENABLED: ${SANDBOX_ENABLED:-true}
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-ghcr.io/cshdotcom/nodebyte-sandbox:latest}
+      SANDBOX_PHONE_IMAGE: ${SANDBOX_PHONE_IMAGE:-ghcr.io/cshdotcom/nodebyte-phone:latest}
+      SANDBOX_CPU: ${SANDBOX_CPU:-2}
+      SANDBOX_MEM_MB: ${SANDBOX_MEM_MB:-4096}
+      SANDBOX_TTL_MINUTES: ${SANDBOX_TTL_MINUTES:-120}
+      SANDBOX_LABEL_PREFIX: ${SANDBOX_LABEL_PREFIX:-cn.nodebyte}
+      # ---- 云盘 ----
+      DRIVE_ENABLED: ${DRIVE_ENABLED:-true}
+      DRIVE_DEFAULT_QUOTA_BYTES: ${DRIVE_DEFAULT_QUOTA_BYTES:-10737418240}
+      DRIVE_MAX_UPLOAD_BYTES: ${DRIVE_MAX_UPLOAD_BYTES:-2147483648}
+      # ---- 外部知识库（可选）----
+      EXTERNAL_KB_ENABLED: ${EXTERNAL_KB_ENABLED:-false}
+      TRILIUM_BASE_URL: ${TRILIUM_BASE_URL:-}
+      TRILIUM_API_TOKEN: ${TRILIUM_API_TOKEN:-}
+      # ---- 隧道 ----
+      CF_ACCOUNT_ID: ${CF_ACCOUNT_ID:-}
+      CF_ZONE_ID: ${CF_ZONE_ID:-}
+      CF_TUNNEL_ID: ${CF_TUNNEL_ID:-}
+    volumes:
+      # 应用数据（SQLite 兜底、上传、工作区文件、MCP 落盘）
+      - app-data:/app/backend/data
+      # 沙箱编排必须能控宿主 docker：这是本栈唯一的越权面，见下方注释
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - '${NODEBYTE_PORT:-8080}:8080'
+    healthcheck:
+      test: ['CMD-SHELL', 'python3 -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen(\"http://127.0.0.1:8080/health\", timeout=3).status==200 else 1)"']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks: [nodebyte]
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ['proxy']
+    restart: unless-stopped
+    depends_on:
+      workspace:
+        condition: service_started
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN:?开 proxy 需要在 .env 里设置 BASE_DOMAIN}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [nodebyte]
+    logging: *default-logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ['tunnel']
+    restart: unless-stopped
+    command: ['tunnel', '--no-autoupdate', 'run', '--token', '${CF_TUNNEL_TOKEN:?开 tunnel 需要在 .env 里设置 CF_TUNNEL_TOKEN}']
+    depends_on:
+      workspace:
+        condition: service_started
+    networks: [nodebyte]
+    logging: *default-logging
+
+networks:
+  nodebyte:
+    driver: bridge
+    # 沙箱容器与主应用同网，靠自定义网络做隔离；不要用默认 bridge
+    name: nodebyte-net
+
+volumes:
+  db-data:
+  redis-data:
+  app-data:
+  caddy-data:
+  caddy-config:

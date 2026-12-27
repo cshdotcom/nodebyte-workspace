@@ -1,0 +1,82 @@
+# NodeByte 反向代理（仅当用 compose 的 proxy profile 时需要）
+#
+# 设计要点：
+# 1) 主站走普通 HTTPS；
+# 2) 发布/预览子域是「泛域名」，所以这里不能硬编码每个站点，
+#    统一转发到主应用，由它按 Host 判断属于哪个沙箱；
+# 3) 实时画面是 WebSocket，必须显式升级，且关闭缓冲；
+# 4) 大文件上传走云盘，body 上限放宽到 2G（与 DRIVE_MAX_UPLOAD_BYTES 对齐）。
+
+{
+	email {$BASE_DOMAIN}
+	# 生产环境请把 staging 注释掉，避免触发 Let's Encrypt 限额
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+# 主站
+{$BASE_DOMAIN}, www.{$BASE_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 2GB
+	}
+
+	# 实时画面与对话流：WebSocket 与 SSE 都要关缓冲
+	@ws {
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	reverse_proxy @ws workspace:8080 {
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+
+	reverse_proxy workspace:8080 {
+		flush_interval -1
+		transport http {
+			read_timeout 3600s
+			write_timeout 3600s
+		}
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+	}
+}
+
+# 发布 / 预览 / 个人主页子域（泛域名）
+*.{$BASE_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 2GB
+	}
+
+	@ws {
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	reverse_proxy @ws workspace:8080 {
+		transport http {
+			read_timeout 0
+			write_timeout 0
+		}
+	}
+
+	reverse_proxy workspace:8080 {
+		flush_interval -1
+		transport http {
+			read_timeout 3600s
+			write_timeout 3600s
+		}
+	}
+
+	# 泛域名证书走 DNS-01；换成你自己的 DNS 插件并按需填 token
+	tls {
+		dns cloudflare {$CF_DNS_API_TOKEN}
+		resolvers 1.1.1.1
+	}
+}
