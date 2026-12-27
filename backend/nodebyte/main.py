@@ -820,6 +820,10 @@ from nodebyte.routers import share
 
 app.include_router(share.router, prefix='/api/v1/share', tags=['share'])
 
+from nodebyte.routers import ecosystem
+
+app.include_router(ecosystem.router, prefix='/api/v1/ecosystem', tags=['ecosystem'])
+
 from nodebyte.env import UVICORN_WORKERS, REDIS_URL
 from nodebyte.routers import tether
 

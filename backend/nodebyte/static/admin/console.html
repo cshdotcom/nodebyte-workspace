@@ -163,6 +163,13 @@
     <pre id="drvOut">—</pre>
   </section>
   <section>
+    <h2>生态总览</h2>
+    <div class="hint">工具服务器、能力开关、沙箱与已发布站点、应用数，一次看全。</div>
+    <button class="ghost" onclick="loadEcosystem()">刷新</button>
+    <pre id="ecoOut">—</pre>
+  </section>
+
+  <section>
     <h2>分享</h2>
     <button class="ghost" onclick="loadShares()">刷新我的分享</button>
     <pre id="shareOut">—</pre>
@@ -315,6 +322,10 @@ async function loadClients() {
   try { show('clientOut', await api('/api/v1/oauth/clients')); } catch (e) { fail('clientOut', e); }
 }
 
+async function loadEcosystem() {
+  try { show('ecoOut', await api('/api/v1/ecosystem/')); } catch (e) { fail('ecoOut', e); }
+}
+
 async function loadShares() {
   try { show('shareOut', await api('/api/v1/share/')); } catch (e) { fail('shareOut', e); }
 }
@@ -377,6 +388,7 @@ async function loadDrive() {
 el('token').value = token();
 loadCf();
 loadClock();
+loadEcosystem();
 loadPolicy();
 loadMcp();
 </script>
