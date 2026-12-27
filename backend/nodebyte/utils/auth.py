@@ -42,6 +42,9 @@ PASSWORD_BCRYPT_MAX_BYTES = 72
 # Auth Utils
 
 
+bearer_security = HTTPBearer(auto_error=False)
+
+
 async def get_password_hash(password: str) -> str:
     """Hash a password using the configured algorithm in a thread pool."""
     if PASSWORD_HASH_ALGORITHM == 'argon2':
