@@ -27,6 +27,10 @@ from nodebyte.env import (
 )
 from nodebyte.internal.db import get_async_session
 from nodebyte.models.sandbox import SandboxesTable
+from nodebyte.models.sandbox_usage import (
+    SandboxSettingsTable,
+    SandboxTrafficsTable,
+)
 from nodebyte.models.users import UserModel
 from nodebyte.runtime.docker import DockerClient, DockerError
 from nodebyte.runtime.orchestrator import (
@@ -36,6 +40,13 @@ from nodebyte.runtime.orchestrator import (
 )
 from nodebyte.runtime.tunnel import CloudflareAPI, Route, TunnelError, service_for_container
 from nodebyte.sandbox.lifecycle import Action, Policy, State, describe, next_state
+from nodebyte.sandbox.publish_policy import (
+    PublishDenied,
+    PublishQuota,
+    TrafficState,
+    assert_container_size,
+    assert_slug_allowed,
+)
 from nodebyte.utils.auth import get_admin_user, get_verified_user
 
 router = APIRouter()
@@ -58,6 +69,7 @@ class StopForm(BaseModel):
 class PublishForm(BaseModel):
     port: int = 3000
     slug: str = ''
+    purpose: str = 'publish'  # publish → chat-…，preview → profile-…
 
 
 def _policy() -> Policy:
@@ -268,12 +280,29 @@ async def publish(
 
     from nodebyte.sandbox.naming import DomainError, build_hostname
 
+    quota = await _quota(db)
+    used_sites = len([item for item in await SandboxesTable.list_for(db, sandbox.owner_id) if item.hostname])
+
+    # 只有"新开一个域名"才占站点名额；换端口/换用途不算新增
+    adding_site = sandbox.hostname is None
+    traffic = await SandboxTrafficsTable.get(db, sandbox.owner_id)
+    state = TrafficState(uploaded=traffic.uploaded, downloaded=traffic.downloaded, sites=used_sites, quota=quota)
     try:
+        core = assert_slug_allowed(form.slug or sandbox.container_name, quota)
+        state.check_all(adding_site=adding_site)
+        if sandbox.meta and sandbox.meta.get('mem_mb'):
+            assert_container_size(float(sandbox.meta['mem_mb']) / 1024 * 4, quota)
         hostname = build_hostname(
-            form.slug or sandbox.container_name, BASE_DOMAIN
+            core,
+            BASE_DOMAIN,
+            blocked=quota.blocklist,
+            max_length=quota.max_site_slug_length,
+            purpose=form.purpose,
         ).fqdn
     except DomainError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except PublishDenied as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
     api = CloudflareAPI(CF_API_TOKEN, CF_ACCOUNT_ID, CF_ZONE_ID)
     try:
@@ -304,3 +333,79 @@ def _box(sandbox) -> object:
         last_active_at=sandbox.last_active_at,
         stopped_at=sandbox.stopped_at,
     )
+
+
+# -- 管理员发布策略 --------------------------------------------------------
+
+
+async def _quota(db: AsyncSession) -> PublishQuota:
+    payload = await SandboxSettingsTable.get(db)
+    try:
+        return PublishQuota.from_dict(payload)
+    except PublishDenied as exc:
+        # 配置存坏了不能让整个发布功能 500：回退默认值并把错误暴露在设置页
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+
+
+@router.get('/settings')
+async def get_settings(
+    user: UserModel = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """管理员查看当前发布策略，附带生效敏感词数量。"""
+
+    quota = await _quota(db)
+    return quota.as_dict()
+
+
+@router.put('/settings')
+async def put_settings(
+    payload: dict,
+    user: UserModel = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """整体替换发布策略。敏感词是"追加"，不会覆盖默认保留词。"""
+
+    try:
+        quota = PublishQuota.from_dict(payload)
+    except PublishDenied as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    await SandboxSettingsTable.put(db, quota.as_dict())
+    return quota.as_dict()
+
+
+@router.get('/usage')
+async def my_usage(
+    user: UserModel = Depends(get_verified_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """我的今日流量与站点占用，附剩余额度。"""
+
+    quota = await _quota(db)
+    traffic = await SandboxTrafficsTable.get(db, user.id)
+    sites = len([item for item in await SandboxesTable.list_for(db, user.id) if item.hostname])
+    return TrafficState(
+        uploaded=traffic.uploaded, downloaded=traffic.downloaded, sites=sites, quota=quota
+    ).as_dict()
+
+
+@router.post('/{sandbox_id}/usage')
+async def record_usage(
+    sandbox_id: str,
+    uploaded: int = 0,
+    downloaded: int = 0,
+    user: UserModel = Depends(get_admin_user),
+    db: AsyncSession = Depends(get_async_session),
+):
+    """上报流量。由隧道侧或代理侧按周期调用，按天累加。
+
+    这里只做累加，不做限速——限速必须在数据面做，控制面拦不住既有连接。
+    """
+
+    sandbox = await SandboxesTable.get(db, sandbox_id)
+    if sandbox is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail='沙箱不存在')
+
+    row = await SandboxTrafficsTable.add(db, sandbox.owner_id, uploaded, downloaded)
+    return row.model_dump()

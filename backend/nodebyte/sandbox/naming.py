@@ -19,6 +19,15 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
+# 两个用途分开命名空间：
+#   publish → chat-<slug>   对外发布的网站
+#   preview → profile-<slug> 对话内的临时预览
+# 分开的好处是能分别做 DNS、分别做策略，也便于在日志里一眼区分。
+PURPOSES: dict[str, str] = {
+    'publish': 'chat-',
+    'preview': 'chat-preview-',
+    'profile': 'profile-',
+}
 PREFIX = 'chat-'
 
 # 只允许小写字母、数字、连字符；不允许下划线（DNS 不认）、不允许连续连字符
@@ -100,14 +109,30 @@ def _check_base(base_domain: str) -> str:
     return base
 
 
+def _prefixes_longest_first() -> list[str]:
+    """长前缀优先匹配：chat-preview- 必须先于 chat-，否则会被截错。"""
+
+    return sorted(set(PURPOSES.values()), key=len, reverse=True)
+
+
+def prefix_for(purpose: str) -> str:
+    """按用途取前缀；未知用途直接报错，避免拼出无前缀域名。"""
+
+    try:
+        return PURPOSES[purpose]
+    except KeyError:
+        raise DomainError(f'未知用途: {purpose}（可用: {", ".join(PURPOSES)}）') from None
+
+
 def build_hostname(
     slug: str,
     base_domain: str,
     *,
     blocked: Iterable[str] = (),
     max_length: int = 32,
+    purpose: str = 'publish',
 ) -> Hostname:
-    """生成 ``chat-<slug>.<base>``，并校验保留词与排除词。"""
+    """生成 ``<prefix><slug>.<base>``，并校验保留词与排除词。"""
 
     base = _check_base(base_domain)
     core = normalize_slug(slug, max_length=max_length)
@@ -117,11 +142,13 @@ def build_hostname(
         raise DomainError(f'{core} 是系统保留名')
     if core in blocked_set:
         raise DomainError(f'{core} 被管理员排除')
-    # 也挡住 "chat-admin" 这类把前缀拼进来的写法
-    if core.startswith(PREFIX) and core[len(PREFIX):] in RESERVED:
-        raise DomainError(f'{core} 指向系统保留名')
+    # 也挡住 "chat-admin" / "profile-admin" 这类把前缀拼进来的写法
+    for item in _prefixes_longest_first():
+        if core.startswith(item) and core[len(item):] in RESERVED:
+            raise DomainError(f'{core} 指向系统保留名')
 
-    label = f'{PREFIX}{core}'
+    prefix = prefix_for(purpose)
+    label = f'{prefix}{core}'
     if len(label) > 63:
         raise DomainError('域名标签过长（最多 63 字符）')
     if not _LABEL.match(label):
@@ -155,7 +182,11 @@ def validate_blocklist(entries: Iterable[str]) -> list[str]:
         value = (entry or '').strip().lower()
         if not value:
             continue
-        core = value[len(PREFIX):] if value.startswith(PREFIX) else value
+        core = value
+        for item in PURPOSES.values():
+            if core.startswith(item):
+                core = core[len(item):]
+                break
         if not _LABEL.match(core):
             raise DomainError(f'排除词不合法: {entry}')
         cleaned.append(core)
