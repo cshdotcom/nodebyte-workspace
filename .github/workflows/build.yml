@@ -32,9 +32,13 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: 生产构建
+        # 公开仓库的标准 runner 为 4 vCPU / 16 GB，堆上限取 10G 留出系统余量
         env:
-          NODE_MAX_OLD_SPACE: '4096'
-        run: npm run build
+          NODE_MAX_OLD_SPACE: '10240'
+        run: |
+          nproc
+          free -m
+          npm run build
 
       - name: 校验构建产物
         run: |
