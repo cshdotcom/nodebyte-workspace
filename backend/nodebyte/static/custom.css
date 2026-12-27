@@ -1,0 +1,31 @@
+/* NodeByte 主题 · 主色 #3661D9 → #6A35CF，深色底 #0B0F19 */
+:root {
+	--nb-brand-1: #3661D9;
+	--nb-brand-2: #6A35CF;
+	--nb-ink: #0B0F19;
+	--nb-paper: #FFF8EC;
+}
+
+/* 流式输出时的光标与选中态 */
+::selection {
+	background: color-mix(in oklab, var(--nb-brand-1) 28%, transparent);
+}
+
+/* 主按钮与强调链接 */
+button[type="submit"],
+a[href]:hover {
+	--tw-ring-color: var(--nb-brand-1);
+}
+
+/* 滚动条 */
+* {
+	scrollbar-color: color-mix(in oklab, var(--nb-brand-1) 45%, transparent) transparent;
+	scrollbar-width: thin;
+}
+
+/* 移动端：底部输入区避开安全区，防止被键盘顶穿 */
+@supports (padding: env(safe-area-inset-bottom)) {
+	body {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+}
