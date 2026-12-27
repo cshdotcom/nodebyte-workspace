@@ -986,6 +986,30 @@ WEBUI_FAVICON_URL = '/static/favicon.png'
 WEBUI_BUILD_HASH = os.getenv('WEBUI_BUILD_HASH', 'dev-build')
 TRUSTED_SIGNATURE_KEY = os.getenv('TRUSTED_SIGNATURE_KEY', '')
 
+# 沙箱编排（Docker Engine API，直连 socket，不依赖第三方 SDK）
+SANDBOX_ENABLED = os.getenv('SANDBOX_ENABLED', 'False').lower() == 'true'
+DOCKER_SOCKET = os.getenv('DOCKER_SOCKET', '/var/run/docker.sock')
+DOCKER_API_VERSION = os.getenv('DOCKER_API_VERSION', 'v1.44')
+# 默认工作区镜像与资源上限
+SANDBOX_IMAGE = os.getenv('SANDBOX_IMAGE', 'ghcr.io/cshdotcom/nodebyte-sandbox:latest')
+SANDBOX_CPU = float(os.getenv('SANDBOX_CPU', '2'))
+SANDBOX_MEM_MB = int(os.getenv('SANDBOX_MEM_MB', '4096'))
+SANDBOX_TTL_MINUTES = int(os.getenv('SANDBOX_TTL_MINUTES', '120'))
+# 云手机镜像（redroid，需要宿主内核支持 binder）
+SANDBOX_PHONE_IMAGE = os.getenv('SANDBOX_PHONE_IMAGE', 'redroid/redroid:14.0.0_64only')
+SANDBOX_PHONE_ANDROID_ID = os.getenv('SANDBOX_PHONE_ANDROID_ID', 'nodebyte-phone')
+# 沙箱容器统一标签前缀，便于整批识别与清理
+SANDBOX_LABEL_PREFIX = os.getenv('SANDBOX_LABEL_PREFIX', 'cn.nodebyte')
+# 沙箱访问域名
+BASE_DOMAIN = os.getenv('BASE_DOMAIN', '').strip().lower().strip('.')
+SANDBOX_BLOCKED_SLUGS = os.getenv('SANDBOX_BLOCKED_SLUGS', '')
+CF_API_TOKEN = os.getenv('CF_API_TOKEN', '')
+CF_ACCOUNT_ID = os.getenv('CF_ACCOUNT_ID', '')
+CF_ZONE_ID = os.getenv('CF_ZONE_ID', '')
+CF_TUNNEL_ID = os.getenv('CF_TUNNEL_ID', '')
+CF_TUNNEL_NAME = os.getenv('CF_TUNNEL_NAME', 'nodebyte')
+CF_API_BASE = os.getenv('CF_API_BASE', 'https://api.cloudflare.com/client/v4')
+
 # 云盘（用户文件空间：目录树 / 配额 / 共享 / 回收站）
 DRIVE_ENABLED = os.getenv('DRIVE_ENABLED', 'True').lower() == 'true'
 # 默认每用户配额（字节）；0 表示不限额

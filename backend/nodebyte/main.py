@@ -800,6 +800,10 @@ from nodebyte.routers import drive
 
 app.include_router(drive.router, prefix='/api/v1/drive', tags=['drive'])
 
+from nodebyte.routers import sandbox
+
+app.include_router(sandbox.router, prefix='/api/v1/sandbox', tags=['sandbox'])
+
 from nodebyte.env import UVICORN_WORKERS, REDIS_URL
 from nodebyte.routers import tether
 
