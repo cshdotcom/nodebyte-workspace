@@ -113,6 +113,11 @@ jobs:
             context: ./deploy/images/phone
             file: ./deploy/images/phone/Dockerfile
             build_args: ''
+          # MCP 网关：把 stdio MCP 服务器包成 HTTP
+          - name: nodebyte-mcpo
+            context: ./deploy/images/mcpo
+            file: ./deploy/images/mcpo/Dockerfile
+            build_args: ''
     steps:
       - uses: actions/checkout@v4
 
@@ -176,7 +181,7 @@ jobs:
               "image": f"ghcr.io/{os.environ['REPO']}:{os.environ['TAG']}",
               "images": {
                   name: f"ghcr.io/{os.environ['REPO'].split('/')[0]}/{name}:{os.environ['TAG']}"
-                  for name in ("nodebyte-workspace", "nodebyte-sandbox", "nodebyte-phone")
+                  for name in ("nodebyte-workspace", "nodebyte-sandbox", "nodebyte-phone", "nodebyte-mcpo")
               },
               "published_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
           }
@@ -195,6 +200,7 @@ jobs:
               - 主应用：`ghcr.io/${{ github.repository }}:${{ github.ref_name }}`
               - 云电脑基座：`ghcr.io/${{ github.repository_owner }}/nodebyte-sandbox:${{ github.ref_name }}`
               - 云手机：`ghcr.io/${{ github.repository_owner }}/nodebyte-phone:${{ github.ref_name }}`
+              - MCP 网关：`ghcr.io/${{ github.repository_owner }}/nodebyte-mcpo:${{ github.ref_name }}`
             - 前端产物：`nodebyte-frontend-${{ github.ref_name }}.zip`
             - 版本清单：`version.json`（供应用内 OTA 检查）
           files: |

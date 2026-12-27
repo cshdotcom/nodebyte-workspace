@@ -114,6 +114,23 @@ services:
     networks: [nodebyte]
     logging: *default-logging
 
+  mcpo:
+    image: ${MCPO_IMAGE:-ghcr.io/cshdotcom/nodebyte-mcpo:latest}
+    profiles: ['tools']
+    restart: unless-stopped
+    depends_on:
+      workspace:
+        condition: service_started
+    volumes:
+      # 工具配置只读挂入；真正的 MCP 服务器由用户在后台配置，不写进镜像
+      - ./mcpo/config.json:/app/config.json:ro
+      # 单独一块卷：工具服务器只看到自己要用的目录，不给它整份应用数据
+      - mcp-data:/app/workspace
+    expose:
+      - '8000'
+    networks: [nodebyte]
+    logging: *default-logging
+
   caddy:
     image: caddy:2-alpine
     profiles: ['proxy']
@@ -154,5 +171,6 @@ volumes:
   db-data:
   redis-data:
   app-data:
+  mcp-data:
   caddy-data:
   caddy-config:
