@@ -785,12 +785,14 @@ app.include_router(retrieval.router, prefix='/api/v1/retrieval', tags=['retrieva
 app.include_router(configs.router, prefix='/api/v1/configs', tags=['configs'])
 
 from nodebyte.routers import ota
+from nodebyte.routers import browser as browser_router
 
 app.include_router(ota.router, prefix='/api/v1/ota', tags=['ota'])
 
 from nodebyte.routers import computer_use
 
 app.include_router(computer_use.router, prefix='/api/v1/computer', tags=['computer_use'])
+app.include_router(browser_router.router, prefix='/api/v1/browser', tags=['browser'])
 
 from nodebyte.routers import external_kb
 

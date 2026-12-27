@@ -124,11 +124,17 @@
 				这里是你自己的云电脑与云手机。画面走 WebSocket 单端口，不走 UDP；关闭页面不会丢数据。
 			</p>
 		</div>
-		<button
-			class="rounded-lg bg-black px-3 py-1.5 text-sm text-white dark:bg-white dark:text-black"
-			on:click={refresh}
-			disabled={loading}>刷新</button
-		>
+		<div class="flex items-center gap-2">
+			<a
+				class="rounded-lg border px-3 py-1.5 text-sm"
+				href="/co-browse">共视浏览器</a
+			>
+			<button
+				class="rounded-lg bg-black px-3 py-1.5 text-sm text-white dark:bg-white dark:text-black"
+				on:click={refresh}
+				disabled={loading}>刷新</button
+			>
+		</div>
 	</div>
 
 	<div class="mb-5 flex flex-wrap items-center gap-2 rounded-xl border p-3">
