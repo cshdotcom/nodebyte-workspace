@@ -796,6 +796,10 @@ from nodebyte.routers import external_kb
 
 app.include_router(external_kb.router, prefix='/api/v1/external-kb', tags=['external_kb'])
 
+from nodebyte.routers import drive
+
+app.include_router(drive.router, prefix='/api/v1/drive', tags=['drive'])
+
 from nodebyte.env import UVICORN_WORKERS, REDIS_URL
 from nodebyte.routers import tether
 

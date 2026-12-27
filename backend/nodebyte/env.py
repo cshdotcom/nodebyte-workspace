@@ -986,6 +986,13 @@ WEBUI_FAVICON_URL = '/static/favicon.png'
 WEBUI_BUILD_HASH = os.getenv('WEBUI_BUILD_HASH', 'dev-build')
 TRUSTED_SIGNATURE_KEY = os.getenv('TRUSTED_SIGNATURE_KEY', '')
 
+# 云盘（用户文件空间：目录树 / 配额 / 共享 / 回收站）
+DRIVE_ENABLED = os.getenv('DRIVE_ENABLED', 'True').lower() == 'true'
+# 默认每用户配额（字节）；0 表示不限额
+DRIVE_DEFAULT_QUOTA_BYTES = int(os.getenv('DRIVE_DEFAULT_QUOTA_BYTES', str(10 * 1024**3)))
+# 单文件上传上限（字节）；0 表示不限制
+DRIVE_MAX_UPLOAD_BYTES = int(os.getenv('DRIVE_MAX_UPLOAD_BYTES', str(2 * 1024**3)))
+
 # 外部知识库（可绑定 Trilium 等外部系统的一段子树作为知识库）
 # 与原生知识库并列存在，原生上传式知识库不受影响。
 EXTERNAL_KB_ENABLED = os.getenv('EXTERNAL_KB_ENABLED', 'False').lower() == 'true'
