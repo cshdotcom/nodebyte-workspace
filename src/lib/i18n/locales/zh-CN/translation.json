@@ -2541,7 +2541,7 @@
 	"Machine settings": "机器设置",
 	"Machine unavailable": "机器不可用",
 	"Machine upgraded": "机器已升级",
-	"Machines": "机器",
+	"Machines": "工作区",
 	"Machines run Open Terminal. Admins and users granted access can browse files and use terminal tools on them.": "机器运行 Open Terminal。管理员和获授权的用户可以浏览其中的文件并使用终端工具。",
 	"Machines saved": "机器已保存",
 	"Made by an automation": "由自动化任务创建",
@@ -6117,5 +6117,6 @@
 	"YouTube": "YouTube",
 	"YouTube video player": "YouTube 视频播放器",
 	"Zoom in": "放大",
-	"Zoom out": "缩小"
+	"Zoom out": "缩小",
+	"Drive": "云盘"
 }

@@ -128,6 +128,7 @@
 	import CalendarIcon from './Sidebar/icons/Calendar.svelte';
 	import ClockIcon from './Sidebar/icons/Clock.svelte';
 	import CodeIcon from './Sidebar/icons/Code.svelte';
+	import DriveIcon from './Sidebar/icons/Drive.svelte';
 	import EditPencilIcon from './Sidebar/icons/EditPencil.svelte';
 	import TaskListIcon from '$lib/components/icons/TaskList.svelte';
 	import NotesIcon from './Sidebar/icons/Notes.svelte';
@@ -149,7 +150,7 @@
 	import PlusIcon from './Sidebar/icons/Plus.svelte';
 	import MobileSwipePanel from '../common/MobileSwipePanel.svelte';
 
-	const DEFAULT_PINNED_ITEMS = ['library', 'workspace'];
+	const DEFAULT_PINNED_ITEMS = ['library', 'workspace', 'machines', 'drive'];
 	// Notes and Canvas became one Library item: a saved pin of either is a pin of Library.
 	const toLibrary = (items: string[]) => [
 		...new Set(items.map((id) => (id === 'notes' || id === 'canvas' ? 'library' : id)))
@@ -480,6 +481,10 @@
 					$user?.permissions?.workspace?.tools ||
 					$user?.permissions?.workspace?.skills
 				);
+			case 'machines':
+				return !!$user;
+			case 'drive':
+				return !!$user;
 			case 'automations':
 				return $canUseAutomations;
 			case 'calendar':
@@ -501,7 +506,9 @@
 			automations: { label: $i18n.t('Automations'), href: '/automations', iconType: 'automations' },
 			calendar: { label: $i18n.t('Calendar'), href: '/calendar', iconType: 'calendar' },
 			tasks: { label: $i18n.t('Tasks'), href: '/tasks', iconType: 'tasks' },
-			playground: { label: $i18n.t('Playground'), href: '/playground', iconType: 'playground' }
+			playground: { label: $i18n.t('Playground'), href: '/playground', iconType: 'playground' },
+			drive: { label: $i18n.t('Drive'), href: '/drive', iconType: 'drive' },
+			machines: { label: $i18n.t('Machines'), href: '/machines', iconType: 'machines' }
 		};
 		return items[id];
 	};
@@ -1665,6 +1672,10 @@
 												<TaskListIcon className="size-3.75" />
 											{:else if itemId === 'playground'}
 												<CodeIcon className="size-3.75" strokeWidth="1.5" />
+											{:else if itemId === 'drive'}
+												<DriveIcon className="size-3.75" strokeWidth="1.5" />
+											{:else if itemId === 'machines'}
+												<WorkspaceIcon className="size-3.75" strokeWidth="1.5" />
 											{/if}
 										</div>
 									</a>
@@ -1912,6 +1923,10 @@
 													<TaskListIcon className="size-3.75" />
 												{:else if itemId === 'playground'}
 													<CodeIcon className="size-3.75" strokeWidth="1.5" />
+												{:else if itemId === 'drive'}
+													<DriveIcon className="size-3.75" strokeWidth="1.5" />
+												{:else if itemId === 'machines'}
+													<WorkspaceIcon className="size-3.75" strokeWidth="1.5" />
 												{/if}
 											</div>
 

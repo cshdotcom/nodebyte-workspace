@@ -2541,7 +2541,7 @@
 	"Machine settings": "Machine settings",
 	"Machine unavailable": "Machine unavailable",
 	"Machine upgraded": "Machine upgraded",
-	"Machines": "Machines",
+	"Machines": "Workspaces",
 	"Machines run Open Terminal. Admins and users granted access can browse files and use terminal tools on them.": "Machines run Open Terminal. Admins and users granted access can browse files and use terminal tools on them.",
 	"Machines saved": "Machines saved",
 	"Made by an automation": "Made by an automation",
@@ -6117,5 +6117,6 @@
 	"YouTube": "YouTube",
 	"YouTube video player": "YouTube video player",
 	"Zoom in": "Zoom in",
-	"Zoom out": "Zoom out"
+	"Zoom out": "Zoom out",
+	"Drive": "Drive"
 }
