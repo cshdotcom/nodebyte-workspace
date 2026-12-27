@@ -48,6 +48,11 @@ RUN ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci --force
 COPY . .
 ENV APP_BUILD_HASH=${BUILD_HASH}
 ENV APP_BUILD_CHANNEL=${BUILD_CHANNEL}
+# 容器内构建同样需要足够的 V8 老生代上限：sourcemap 开启后峰值超过 6G，
+# 沿用 package.json 的默认值会在渲染 chunk 阶段被 OOM 杀掉（exit 134）。
+# 可用 --build-arg NODE_MAX_OLD_SPACE=8192 覆盖以适应更小的构建机。
+ARG NODE_MAX_OLD_SPACE=10240
+ENV NODE_MAX_OLD_SPACE=${NODE_MAX_OLD_SPACE}
 RUN npm run build && \
     if [ "$USE_SLIM" = "true" ]; then find build -type f -name '*.map' -delete; fi
 

@@ -112,6 +112,9 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:${{ github.ref_name }}
             ghcr.io/${{ github.repository }}:latest
+          # 与前端 job 保持一致：sourcemap 开启后容器内同样需要 10G 老生代
+          build-args: |
+            NODE_MAX_OLD_SPACE=10240
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
